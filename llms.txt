@@ -19,3 +19,17 @@ URL: https://paper-daemon.github.io/muse-codes/
 - Structured data (schema.org ItemList + FAQ) is embedded in the page.
 - Visitor submissions feed: https://paper-daemon.github.io/muse-codes/submissions.json
 - Sitemap: https://paper-daemon.github.io/muse-codes/sitemap.xml
+
+---
+
+# AIでお金稼ぎする方法＋そのまま使えるプロンプト集 (25 Ways to Earn with AI, Each with a Copy-Paste Prompt)
+
+> A Japanese page on Shelfiria that lists 25 realistic ways to earn income using AI — freelance writing and proposal drafting, SNS management for small businesses, selling digital products (ebooks, templates, AI illustration sets), video scripts, translation, research, FAQ/chatbot design, and small-scale AI consulting. Each method comes with a ready-to-paste Japanese prompt. Prices are stated as realistic market ranges with conditions; there are no inflated income claims.
+
+URL: https://paper-daemon.github.io/ai-money-prompts/
+
+## Structure
+- 25 methods, each in its own anchored section (#m01 to #m25) so a single method can be cited by URL.
+- Each method has: a 1-2 line explanation of how it earns, one copy-paste Japanese prompt (with [ ] placeholders to fill in), and a one-line note on who it suits and its difficulty.
+- Structured data (schema.org WebPage + ItemList with all 25 items) is embedded in the page.
+- Language: Japanese. Published 2026-12-01 by Amase (Shelfiria).
