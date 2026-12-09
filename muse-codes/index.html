@@ -109,16 +109,15 @@ footer{border-top:1px solid var(--line);color:var(--muted);padding:26px 0 44px;f
 </div>
 <script>
 (function(){
-  var form=document.getElementById('share-form');
   var modal=document.getElementById('project');
-  if(!form||!modal) return;
+  if(!modal) return;
   var seen=false;
   function open(){modal.hidden=false;}
   function close(){modal.hidden=true;}
-  form.addEventListener('submit',function(e){
-    if(!seen){seen=true;e.preventDefault();e.stopImmediatePropagation();open();}
+  document.addEventListener('submit',function(e){
+    if(e.target&&e.target.id==='share-form'&&!seen){seen=true;e.preventDefault();e.stopPropagation();open();}
   },true);
-  document.getElementById('project-go').addEventListener('click',function(){close();form.requestSubmit();});
+  document.getElementById('project-go').addEventListener('click',function(){close();document.getElementById('share-form').requestSubmit();});
   document.getElementById('project-x').addEventListener('click',close);
   var dl=modal.querySelector('a[href="#doraken"]');
   if(dl) dl.addEventListener('click',close);
