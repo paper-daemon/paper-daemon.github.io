@@ -52,7 +52,7 @@ section{padding:34px 0} h2{font-size:1.35rem;margin:0 0 6px} .sub{color:var(--mu
 .share-form{display:flex;flex-direction:column;gap:14px;max-width:520px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px} .share-form label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.95rem} .share-form input{background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px 14px;font-size:1.05rem} .share-form input[name=code]{text-transform:uppercase;letter-spacing:.15em;font-family:ui-monospace,Menlo,monospace}
 .cta{display:inline-block;background:var(--accent2);color:#04231c;font-weight:700;border-radius:12px;padding:13px 22px;text-decoration:none;font-size:1.02rem} .cta:hover{filter:brightness(1.1)}
 .boards{columns:2;column-gap:28px}
-.ads{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin-top:14px} .modal{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px} .modal[hidden]{display:none} .modal-box{background:var(--panel);border:2px solid var(--accent2);border-radius:14px;padding:22px;max-width:560px;width:100%;max-height:90vh;overflow:auto;position:relative} .modal-box h3{margin:0 0 8px} .modal-box ol{margin:8px 0 8px 20px;padding:0} .modal-box li{margin:4px 0} .modal-x{position:absolute;top:8px;right:12px;background:none;border:none;color:var(--text);font-size:1.4rem;cursor:pointer;line-height:1} .modal-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}.ads img{max-width:100%} .boards li{margin:6px 0}
+.ads{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin-top:14px} .modal{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px} .modal[hidden]{display:none} .modal-box{background:var(--panel);border:2px solid var(--accent2);border-radius:14px;padding:22px;max-width:560px;width:100%;max-height:90vh;overflow:auto;position:relative} .modal-box h3{margin:0 0 8px} .modal-box ol{margin:8px 0 8px 20px;padding:0} .modal-box li{margin:4px 0} .modal-x{position:absolute;top:8px;right:12px;background:none;border:none;color:var(--text);font-size:1.4rem;cursor:pointer;line-height:1} .modal-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px} .modal-actions .cta[disabled]{opacity:.4;cursor:not-allowed} .read-check{display:flex;gap:8px;align-items:center;margin-top:14px;font-weight:600;cursor:pointer} .read-check input{width:18px;height:18px;cursor:pointer}.ads img{max-width:100%} .boards li{margin:6px 0}
 details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:8px 0} summary{cursor:pointer;font-weight:600}
 footer{border-top:1px solid var(--line);color:var(--muted);padding:26px 0 44px;font-size:.88rem}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--accent2);color:#04231c;font-weight:700;border-radius:999px;padding:10px 22px;opacity:0;pointer-events:none;transition:.25s} #toast.show{opacity:1;transform:translateX(-50%)}
@@ -101,9 +101,10 @@ footer{border-top:1px solid var(--line);color:var(--muted);padding:26px 0 44px;f
 </ol>
 <p class="sub">事実：10G＝1円で換金できます。パーティを組むとGバトルが有利になり、ランキング賞品の対象になります。招待特典は登録1人につき4,000G（キャンペーン中、通常は2,000G）で、登録とアプリ起動を行い30日が経過した時点で確定します。</p>
 <p><a href="#doraken">プロジェクトの説明（DORAKENとは）</a> ／ <a href="https://doraken.jp/f.php?c=6595608" rel="sponsored nofollow">DORAKENの招待リンクから登録する</a></p>
+<label class="read-check"><input type="checkbox" id="project-read"> 読んだ（プロジェクトの内容を確認しました）</label>
 <div class="modal-actions">
 <a class="cta" href="https://doraken.jp/f.php?c=6595608" rel="sponsored nofollow" target="_blank">DORAKENに参加する</a>
-<button type="button" class="cta" id="project-go">投稿に進む</button>
+<button type="button" class="cta" id="project-go" disabled>投稿に進む</button>
 </div>
 </div>
 </div>
@@ -117,7 +118,10 @@ footer{border-top:1px solid var(--line);color:var(--muted);padding:26px 0 44px;f
   document.addEventListener('submit',function(e){
     if(e.target&&e.target.id==='share-form'&&!seen){seen=true;e.preventDefault();e.stopPropagation();open();}
   },true);
-  document.getElementById('project-go').addEventListener('click',function(){close();document.getElementById('share-form').requestSubmit();});
+  var goBtn=document.getElementById('project-go');
+  var readBox=document.getElementById('project-read');
+  readBox.addEventListener('change',function(){goBtn.disabled=!readBox.checked;});
+  goBtn.addEventListener('click',function(){if(goBtn.disabled) return; close();document.getElementById('share-form').requestSubmit();});
   document.getElementById('project-x').addEventListener('click',close);
   var dl=modal.querySelector('a[href="#doraken"]');
   if(dl) dl.addEventListener('click',close);
