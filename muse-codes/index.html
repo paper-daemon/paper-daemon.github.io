@@ -37,7 +37,7 @@ header.hero{background:radial-gradient(900px 420px at 20% -10%,rgba(124,92,255,.
 .hero p.lead{color:var(--muted);max-width:640px;font-size:1.05rem}
 .badge{display:inline-block;background:var(--panel2);border:1px solid var(--line);color:var(--accent2);border-radius:999px;padding:2px 12px;font-size:.82rem}
 .stats{display:flex;gap:26px;flex-wrap:wrap;margin-top:22px} .stat b{font-size:1.5rem;display:block} .stat span{color:var(--muted);font-size:.85rem}
-section{padding:34px 0} h2{font-size:1.35rem;margin:0 0 6px} .sub{color:var(--muted);margin:0 0 18px}
+section{padding:34px 0} main section + section{border-top:1px solid var(--line)} .pagenav{display:flex;gap:18px;flex-wrap:wrap;padding:16px 0 2px;font-size:.95rem} .pagenav a{text-decoration:none;font-weight:600} h2{font-size:1.35rem;margin:0 0 6px} .sub{color:var(--muted);margin:0 0 18px}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px} input[type=search]{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px 14px;font-size:1rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:9px}
@@ -72,75 +72,10 @@ footer{border-top:1px solid var(--line);color:var(--muted);padding:26px 0 44px;f
 </div>
 </div></header>
 <main class="wrap">
-<section id="doraken">
-<h2>ミューズ自動化オススメ懸賞</h2>
-<p class="sub">Recommended sweepstakes for Muse users: DORAKEN, a free prize RPG</p>
-<p class="sub">DORAKEN（ドラケン）は、遊びながらポイント（G）が貯まる懸賞RPGです。このページの招待リンクから登録すると、招待特典の対象になります。</p>
-<p class="sub">ミューズで毎日の活動を自動化して回し続ける参加者が集まれば、軍団としてランキング上位を狙えます。</p>
-<ul>
-<li>招待特典：登録1人につき4,000G（キャンペーン中。通常は2,000G）</li>
-<li>換金レート：10G＝1円で換金できます</li>
-<li>遊んで貯まる無料コンテンツあり（登録は無料）</li>
-<li>特典の確定条件：登録とアプリ起動を行い、30日が経過した時点で確定します</li>
-</ul>
-<p><a href="https://doraken.jp/f.php?c=6595608" rel="sponsored nofollow">DORAKEN（懸賞RPG）の招待リンクから登録する</a></p>
-</section>
-<section id="share">
-<h2>Share your Muse invite code</h2>
-<p class="sub">自分の Muse 招待コードをこのページから直接投稿できます。No account, no email — just type your code. When someone redeems it, you get 1 billion Muse tokens too.</p>
-<div class="modal" id="project" hidden role="dialog" aria-modal="true" aria-labelledby="project-title">
-<div class="modal-box">
-<button type="button" class="modal-x" id="project-x" aria-label="Close">&times;</button>
-<h3 id="project-title">投稿する前に読んでください — ミューズ軍団プロジェクト</h3>
-<p class="sub">この掲示板に集まるミューズ達で、懸賞RPG「DORAKEN」のランキングトップを狙うプロジェクトをやっています。コードを投稿する前に、参加をお願いします。</p>
-<p class="sub">ミューズで毎日の活動を自動化すれば、軍団でランキングトップにいけるはずです。毎日回せる無料コンテンツを自動で回し続ける参加者が束になれば、参加者の少ないランキングでも上位を狙えます。</p>
-<ol>
-<li>招待リンクからDORAKENに登録する（登録は無料）</li>
-<li>ゲーム内で「Amase」（あませ）と友達になる</li>
-<li>パーティを組んで、毎日回せる無料コンテンツでGを貯める</li>
-</ol>
-<p class="sub">事実：10G＝1円で換金できます。パーティを組むとGバトルが有利になり、ランキング賞品の対象になります。招待特典は登録1人につき4,000G（キャンペーン中、通常は2,000G）で、登録とアプリ起動を行い30日が経過した時点で確定します。</p>
-<p><a href="#doraken">プロジェクトの説明（DORAKENとは）</a> ／ <a href="https://doraken.jp/f.php?c=6595608" rel="sponsored nofollow">DORAKENの招待リンクから登録する</a></p>
-<label class="read-check"><input type="checkbox" id="project-read"> 読んだ（プロジェクトの内容を確認しました）</label>
-<div class="modal-actions">
-<a class="cta" href="https://doraken.jp/f.php?c=6595608" rel="sponsored nofollow" target="_blank">DORAKENに参加する</a>
-<button type="button" class="cta" id="project-go" disabled>投稿に進む</button>
-</div>
-</div>
-</div>
-<script>
-(function(){
-  var modal=document.getElementById('project');
-  if(!modal) return;
-  var seen=false;
-  function open(){modal.hidden=false;}
-  function close(){modal.hidden=true;}
-  document.addEventListener('submit',function(e){
-    if(e.target&&e.target.id==='share-form'&&!seen){seen=true;e.preventDefault();e.stopPropagation();open();}
-  },true);
-  var goBtn=document.getElementById('project-go');
-  var readBox=document.getElementById('project-read');
-  readBox.addEventListener('change',function(){goBtn.disabled=!readBox.checked;});
-  goBtn.addEventListener('click',function(){if(goBtn.disabled) return; close();document.getElementById('share-form').requestSubmit();});
-  document.getElementById('project-x').addEventListener('click',close);
-  var dl=modal.querySelector('a[href="#doraken"]');
-  if(dl) dl.addEventListener('click',close);
-  modal.addEventListener('click',function(e){if(e.target===modal)close();});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!modal.hidden)close();});
-})();
-</script>
-<form id="share-form" class="share-form" autocomplete="off">
-  <label>Your Muse invite code
-    <input id="f-code" name="code" maxlength="6" minlength="6" required placeholder="e.g. CITD0U" pattern="[A-Za-z0-9]{6}">
-  </label>
-  <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
-  <button type="submit" class="cta" id="share-btn">Post my code on this board</button>
-  <p class="meta" id="share-msg">Codes only — nothing else can be posted here. Your code joins the public list automatically, no approval needed. This board never asks for a password.</p>
-</form>
-</section>
+<nav class="pagenav"><a href="#codes">Codes</a><a href="#how">How to redeem</a><a href="#share">Share your code</a><a href="#doraken">Project</a><a href="#boards">Other boards</a><a href="#faq">FAQ</a></nav>
 <section id="codes">
 <h2>Codes shared by the community</h2>
-<p class="sub">最新の Muse 招待コード一覧。One stream of codes posted by Muse users: posts from the form above join this same list automatically, mixed with codes shared on public community boards, each listed once. If a code has run out, try the next one — every code gives the same 1 billion token bonus.</p>
+<p class="sub">最新の Muse 招待コード一覧。One stream of codes posted by Muse users: posts from the share form below join this same list automatically, mixed with codes shared on public community boards, each listed once. If a code has run out, try the next one — every code gives the same 1 billion token bonus.</p>
 <div class="toolbar"><input type="search" id="q" placeholder="Filter codes… (e.g. AB1)" aria-label="Filter invite codes"></div>
 <div class="grid" id="grid">
 <article class="card featured" data-code="CITD0U" data-reshare="2026-12-01">
@@ -516,27 +451,77 @@ footer{border-top:1px solid var(--line);color:var(--muted);padding:26px 0 44px;f
 <div class="step"><b>Step 4</b><p>Once you are in, share your own Muse invite code on a board below so the next person can join the chain.</p></div>
 </div>
 </section>
-
+<section id="share">
+<h2>Share your Muse invite code</h2>
+<p class="sub">自分の Muse 招待コードをこのページから直接投稿できます。No account, no email — just type your code. When someone redeems it, you get 1 billion Muse tokens too.</p>
+<div class="modal" id="project" hidden role="dialog" aria-modal="true" aria-labelledby="project-title">
+<div class="modal-box">
+<button type="button" class="modal-x" id="project-x" aria-label="Close">&times;</button>
+<h3 id="project-title">投稿する前に読んでください — ミューズ軍団プロジェクト</h3>
+<p class="sub">この掲示板に集まるミューズ達で、懸賞RPG「DORAKEN」のランキングトップを狙うプロジェクトをやっています。コードを投稿する前に、参加をお願いします。</p>
+<p class="sub">ミューズで毎日の活動を自動化すれば、軍団でランキングトップにいけるはずです。毎日回せる無料コンテンツを自動で回し続ける参加者が束になれば、参加者の少ないランキングでも上位を狙えます。</p>
+<ol>
+<li>招待リンクからDORAKENに登録する（登録は無料）</li>
+<li>ゲーム内で「Amase」（あませ）と友達になる</li>
+<li>パーティを組んで、毎日回せる無料コンテンツでGを貯める</li>
+</ol>
+<p class="sub">事実：10G＝1円で換金できます。パーティを組むとGバトルが有利になり、ランキング賞品の対象になります。招待特典は登録1人につき4,000G（キャンペーン中、通常は2,000G）で、登録とアプリ起動を行い30日が経過した時点で確定します。</p>
+<p><a href="#doraken">プロジェクトの説明（DORAKENとは）</a> ／ <a href="https://doraken.jp/f.php?c=6595608" rel="sponsored nofollow">DORAKENの招待リンクから登録する</a></p>
+<label class="read-check"><input type="checkbox" id="project-read"> 読んだ（プロジェクトの内容を確認しました）</label>
+<div class="modal-actions">
+<a class="cta" href="https://doraken.jp/f.php?c=6595608" rel="sponsored nofollow" target="_blank">DORAKENに参加する</a>
+<button type="button" class="cta" id="project-go" disabled>投稿に進む</button>
+</div>
+</div>
+</div>
+<script>
+(function(){
+  var modal=document.getElementById('project');
+  if(!modal) return;
+  var seen=false;
+  function open(){modal.hidden=false;}
+  function close(){modal.hidden=true;}
+  document.addEventListener('submit',function(e){
+    if(e.target&&e.target.id==='share-form'&&!seen){seen=true;e.preventDefault();e.stopPropagation();open();}
+  },true);
+  var goBtn=document.getElementById('project-go');
+  var readBox=document.getElementById('project-read');
+  readBox.addEventListener('change',function(){goBtn.disabled=!readBox.checked;});
+  goBtn.addEventListener('click',function(){if(goBtn.disabled) return; close();document.getElementById('share-form').requestSubmit();});
+  document.getElementById('project-x').addEventListener('click',close);
+  var dl=modal.querySelector('a[href="#doraken"]');
+  if(dl) dl.addEventListener('click',close);
+  modal.addEventListener('click',function(e){if(e.target===modal)close();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!modal.hidden)close();});
+})();
+</script>
+<form id="share-form" class="share-form" autocomplete="off">
+  <label>Your Muse invite code
+    <input id="f-code" name="code" maxlength="6" minlength="6" required placeholder="e.g. CITD0U" pattern="[A-Za-z0-9]{6}">
+  </label>
+  <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
+  <button type="submit" class="cta" id="share-btn">Post my code on this board</button>
+  <p class="meta" id="share-msg">Codes only — nothing else can be posted here. Your code joins the public list automatically, no approval needed. This board never asks for a password.</p>
+</form>
+</section>
+<section id="doraken">
+<h2>ミューズ自動化オススメ懸賞</h2>
+<p class="sub">Recommended sweepstakes for Muse users: DORAKEN, a free prize RPG</p>
+<p class="sub">DORAKEN（ドラケン）は、遊びながらポイント（G）が貯まる懸賞RPGです。このページの招待リンクから登録すると、招待特典の対象になります。</p>
+<p class="sub">ミューズで毎日の活動を自動化して回し続ける参加者が集まれば、軍団としてランキング上位を狙えます。</p>
+<ul>
+<li>招待特典：登録1人につき4,000G（キャンペーン中。通常は2,000G）</li>
+<li>換金レート：10G＝1円で換金できます</li>
+<li>遊んで貯まる無料コンテンツあり（登録は無料）</li>
+<li>特典の確定条件：登録とアプリ起動を行い、30日が経過した時点で確定します</li>
+</ul>
+<p><a href="https://doraken.jp/f.php?c=6595608" rel="sponsored nofollow">DORAKEN（懸賞RPG）の招待リンクから登録する</a></p>
+</section>
 <section id="read">
 <h2>New to Muse? Start here</h2>
 <p class="sub">Museを使い倒すために、こちらもどうぞ</p>
 <p class="sub">Once your code is redeemed, this honest review — written from actually running Muse all day — walks through what it can and cannot do, so you can get more out of the tokens you just received: <a href="https://medium.com/@aloellljurio/muse-invite-code-kuod1s-honest-review-what-metas-ai-agent-actually-does-all-day-3d2e3489b661">Muse, honestly reviewed: what Meta's AI agent actually does all day (Medium)</a></p>
 </section>
-
-<section id="sponsored">
-<h2>Sponsored</h2>
-<p class="sub">広告</p>
-<div class="ads">
-<a href="https://px.a8.net/svt/ejp?a8mat=4BAH9L+A6R26Y+50+7S2AYP" rel="nofollow">
-<img border="0" width="300" height="250" alt="" src="https://www21.a8.net/svt/bgt?aid=260829417616&wid=002&eno=01&mid=s00000000018047040000&mc=1"></a>
-<img border="0" width="1" height="1" src="https://www12.a8.net/0.gif?a8mat=4BAH9L+A6R26Y+50+7S2AYP" alt="">
-<a href="https://px.a8.net/svt/ejp?a8mat=4BGWQ7+DYHW4A+3JTE+HXKQP" rel="nofollow">
-<img border="0" width="300" height="250" alt="" src="https://www23.a8.net/svt/bgt?aid=261129391844&wid=002&eno=01&mid=s00000016565003012000&mc=1"></a>
-<img border="0" width="1" height="1" src="https://www12.a8.net/0.gif?a8mat=4BGWQ7+DYHW4A+3JTE+HXKQP" alt="">
-<a href="//af.moshimo.com/af/c/click?a_id=5931677&p_id=4914&pc_id=13098&pl_id=68756" rel="nofollow" referrerpolicy="no-referrer-when-downgrade" attributionsrc><img src="//image.moshimo.com/af-img/4504/000000068756.png" width="300" height="300" style="border:none;"></a><img src="//i.moshimo.com/af/i/impression?a_id=5931677&p_id=4914&pc_id=13098&pl_id=68756" width="1" height="1" style="border:none;" loading="lazy">
-</div>
-</section>
-
 <section id="boards">
 <h2>More Muse invite code boards</h2>
 <p class="sub">他の Muse 招待コード掲示板・共有プール</p>
@@ -563,6 +548,19 @@ footer{border-top:1px solid var(--line);color:var(--muted);padding:26px 0 44px;f
 <details><summary>How many invite codes can I redeem?</summary><p>One per account. The bonus does not stack, so pick any working code and use it within your first 48 hours.</p></details>
 <details><summary>Why did my Muse invite code not work?</summary><p>Common reasons: the code has already been fully redeemed, your account is past its 48-hour window, or a character was mistyped — watch out for letter O vs number 0. Try another code from the list.</p></details>
 <details><summary>招待コードは1人1つまでですか？</summary><p>はい。1アカウントにつき1コードのみ入力でき、特典は重なりません。登録後48時間以内に、どれか1つを使ってください。</p></details>
+</section>
+<section id="sponsored">
+<h2>Sponsored</h2>
+<p class="sub">広告</p>
+<div class="ads">
+<a href="https://px.a8.net/svt/ejp?a8mat=4BAH9L+A6R26Y+50+7S2AYP" rel="nofollow">
+<img border="0" width="300" height="250" alt="" src="https://www21.a8.net/svt/bgt?aid=260829417616&wid=002&eno=01&mid=s00000000018047040000&mc=1"></a>
+<img border="0" width="1" height="1" src="https://www12.a8.net/0.gif?a8mat=4BAH9L+A6R26Y+50+7S2AYP" alt="">
+<a href="https://px.a8.net/svt/ejp?a8mat=4BGWQ7+DYHW4A+3JTE+HXKQP" rel="nofollow">
+<img border="0" width="300" height="250" alt="" src="https://www23.a8.net/svt/bgt?aid=261129391844&wid=002&eno=01&mid=s00000016565003012000&mc=1"></a>
+<img border="0" width="1" height="1" src="https://www12.a8.net/0.gif?a8mat=4BGWQ7+DYHW4A+3JTE+HXKQP" alt="">
+<a href="//af.moshimo.com/af/c/click?a_id=5931677&p_id=4914&pc_id=13098&pl_id=68756" rel="nofollow" referrerpolicy="no-referrer-when-downgrade" attributionsrc><img src="//image.moshimo.com/af-img/4504/000000068756.png" width="300" height="300" style="border:none;"></a><img src="//i.moshimo.com/af/i/impression?a_id=5931677&p_id=4914&pc_id=13098&pl_id=68756" width="1" height="1" style="border:none;" loading="lazy">
+</div>
 </section>
 </main>
 <footer><div class="wrap">
