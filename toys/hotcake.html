@@ -1,0 +1,100 @@
+<!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>ホットケーキ、もう一枚。</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbf0d8;color:#292b43;font:15px/1.55 system-ui,sans-serif}main{max-width:950px;margin:auto;padding:clamp(12px,4vw,45px)}header{margin-bottom:12px}h1{margin:3px 0;font:700 clamp(27px,6vw,56px)/1.13 Georgia,serif;letter-spacing:-.05em}p{margin:5px 0}button{color:inherit;background:#fff6e6;border:1px solid #695765;border-radius:7px;font:inherit;padding:6px 9px;min-height:44px;cursor:pointer}button:disabled{opacity:.53;cursor:default}button[aria-pressed=true],.start{background:#383450;color:#fff2e2}button:focus-visible{outline:3px solid #ab3b44;outline-offset:2px}.counters{background:#feb86f;padding:7px 10px;display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;border:1px solid #7b604e;border-radius:8px 8px 0 0;font-size:.88rem}.counters strong{font-variant-numeric:tabular-nums}.stove{background:repeating-linear-gradient(-45deg,#dfccd1 0 3px,#efdce1 3px 10px);padding:clamp(5px,1.7vw,15px);border:1px solid #7b604e;border-top:0;border-radius:0 0 8px 8px}#pan{width:100%;display:block;aspect-ratio:900/360;max-height:445px}.spots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.spots button{font-size:clamp(.72rem,2.3vw,.96rem);min-height:56px;padding:5px;line-height:1.3}.spots small{font-size:.71rem;display:block;margin-top:3px}.row{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0;align-items:center}.heat{display:flex;gap:5px}.heat button{padding-inline:9px}.result{display:flex;gap:5px;flex-wrap:wrap}.badge{padding:3px 7px;border:1px solid #a47761;background:#f6e5c0;border-radius:15px;font-size:.75rem}.hint{font-size:.81rem;color:#604751}#notice{min-height:23px;margin:4px 0 8px;color:#593545;font-size:.83rem}.label{font-size:.78rem}details{margin-top:10px;font-size:.83rem}summary{cursor:pointer;width:max-content}
+</style>
+<main><header><span class=label>朝ごはんのミニゲーム</span><h1>ホットケーキ、もう一枚。</h1><p>プツプツしたら返す。きつね色で皿へ。中央は、ちょっと焦げやすい。</p></header>
+<div class=counters><span>残り <strong id=clock>45</strong> 秒</span><span>きれいに焼けた <strong id=good>0</strong> 枚</span><span>スコア <strong id=score>0</strong></span></div>
+<div class=stove><svg id=pan viewBox="0 0 900 360" xmlns="http://www.w3.org/2000/svg" role=img aria-label="中央が熱いフライパン。左、中央、右の3か所で焼けます"></svg><div class=spots><button id=s0 data-slot=0></button><button id=s1 data-slot=1></button><button id=s2 data-slot=2></button></div></div>
+<div class=row><button id=start class=start>45秒チャレンジ</button><button id=practice>練習</button><button id=pause aria-pressed=false>一時停止</button><div class=heat role=group aria-label="火加減"><button data-heat=0 aria-pressed=false>弱火</button><button data-heat=1 aria-pressed=true>中火</button><button data-heat=2 aria-pressed=false>強火</button></div></div>
+<div id=notice role=status></div><div id=plate class=result aria-label="焼いたホットケーキ"></div>
+<details><summary>遊び方とキー操作</summary><p>同じ場所を押して、生地を入れる → ひっくり返す → 皿に出す。左から数字キー 1・2・3 でも操作できます。2つの面がちょうどよければ3点、片面だけなら1点。早すぎると生焼け、遅すぎると焦げになります。練習には時間制限がありません。</p></details></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), NAME=['左','中央','右'], RATE=[.84,1.25,.98], HEAT=[.68,1,1.48], X=[237,451,661];
+const MIN=[3.55,2.65], MAX=[5.72,4.75];
+let cakes=[null,null,null], mode=null, paused=false, heat=1, temp=1, rem=45, score=0, good=0, served=[], prior=null, lastPaint=-1, now=0;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)), grade=(a,s)=>a<MIN[s]?'生焼け':a>MAX[s]?'焦げ':'きつね色';
+const rgb=(a,b,t)=>'#'+a.map((v,k)=>Math.round(v+(b[k]-v)*clamp(t,0,1)).toString(16).padStart(2,'0')).join('');
+function tint(a,s){ if(a<MIN[s])return rgb([250,226,158],[214,143,64],a/MIN[s]);if(a<MAX[s])return rgb([214,143,64],[158,82,39],(a-MIN[s])/(MAX[s]-MIN[s]));return rgb([158,82,39],[55,37,49],(a-MAX[s])/1.9)}
+function spot(c){
+ if(!c)return ['生地を入れる','空き'];
+ const b=grade(c.a,c.s);
+ if(c.s===0)return ['ひっくり返す',b==='きつね色'?'泡が割れて、ふちが乾いた':b==='焦げ'?'煙が出てる！':'生地がぷつぷつ'];
+ return ['皿に出す',b==='きつね色'?'ふちがこんがり':b==='焦げ'?'煙が出てる！':'裏面を焼いている'];
+}
+function markHeat(){
+ for(const b of document.querySelectorAll('[data-heat]'))b.setAttribute('aria-pressed',String(+b.dataset.heat===heat));
+}
+function sync(force=false){
+ const s=mode==='practice'?'∞':Math.ceil(rem);
+ $('clock').textContent=String(s);$('score').textContent=score;$('good').textContent=good;
+ $('pause').disabled=!mode;$('pause').textContent=paused?'再開':'一時停止';$('pause').setAttribute('aria-pressed',String(paused));
+ $('start').textContent=mode==='round'?'45秒をやり直す':'45秒チャレンジ';
+ for(let i=0;i<3;i++){
+  const btn=$('s'+i), [action,clue]=spot(cakes[i]), txt=NAME[i]+' · '+action+'<small>'+clue+'</small>';
+  if(btn.innerHTML!==txt)btn.innerHTML=txt;
+  btn.disabled=!mode||paused;
+ }
+ if(force||now-lastPaint>.042){$('pan').innerHTML=visual();lastPaint=now;}
+}
+function note(s){$('notice').textContent=s}
+function outcome(){
+ $('plate').replaceChildren();
+ for(const v of served.slice(-10)){const d=document.createElement('span');d.className='badge';d.textContent=v;$('plate').append(d)}
+}
+function play(which){
+ mode=which;paused=false;rem=45;score=0;good=0;served=[];temp=HEAT[heat];cakes=[null,null,null];prior=null;
+ note(which==='practice'?'練習中。泡とふちの変化を見てみよう。':'スタート！ まず生地を入れよう。');outcome();sync(true);
+}
+function act(i){
+ if(!mode||paused)return;
+ const c=cakes[i];
+ if(!c){cakes[i]={a:0,s:0,front:null,flash:now};note(NAME[i]+'に生地を入れた。');}
+ else if(c.s===0){
+  c.front=grade(c.a,0);c.frontA=c.a;c.a=0;c.s=1;c.flash=now;note(NAME[i]+'を返した。表は'+c.front+'。');
+ }else{
+  const back=grade(c.a,1), q=Number(c.front==='きつね色')+Number(back==='きつね色');
+  score+=q===2?3:q;good+=Number(q===2);
+  served.push(q===2?'🥞 きれいに焼けた':c.front+'/'+back);cakes[i]=null;
+  note(q===2?'両面きつね色。ぴったり！':NAME[i]+'：表 '+c.front+'、裏 '+back+'。');outcome();
+ }
+ sync(true);
+}
+function pause(){
+ if(!mode)return;paused=!paused;prior=null;note(paused?'一時停止中。火と時間が止まっています。':'再開したよ。');sync(true);
+}
+function update(dt){
+ if(!mode||paused)return;
+ const cook=mode==='round'?Math.min(dt,rem):dt;
+ now+=cook;temp+=(HEAT[heat]-temp)*(1-Math.exp(-cook*2.5));
+ for(let i=0;i<3;i++)if(cakes[i])cakes[i].a+=cook*temp*RATE[i];
+ if(mode==='round'){rem=Math.max(0,rem-dt);if(rem<=0.000001){rem=0;mode=null;const left=cakes.filter(Boolean).length;note(`終了。きれいに焼けたのは ${good} 枚。`+(left?` フライパンに残った ${left} 枚は得点外。`:''));sync(true);return}}
+ sync();
+}
+function animate(t){if(prior!==null)update(clamp((t-prior)/1000,0,.085));prior=t;requestAnimationFrame(animate)}
+function visual(){
+ const dish=cakes.map((c,i)=>{
+  const x=X[i],y=i===1?177:187;
+  if(!c)return `<ellipse cx="${x}" cy="${y}" rx="80" ry="61" fill="none" stroke="#b8a6ab" stroke-opacity=".46" stroke-width="2" stroke-dasharray="5 8"/>`;
+  const bottom=grade(c.a,c.s), color=c.s?tint(c.frontA,0):rgb([255,231,167],[242,198,107],c.a/5.8);
+  const jump=(!reduced.matches&&c.s)?Math.sin(Math.PI*clamp((now-c.flash)/.32,0,1))*34:0;
+  let bubbles='';
+  for(let j=0;j<23;j++){
+   const a=j*2.39996,r=(j%7+2)*7.4,delay=.58+(j%11)*.35;
+   if(c.s||c.a<delay)continue;
+   const bx=x+Math.cos(a)*r,by=y+Math.sin(a)*r*.69-jump;
+   bubbles+=`<circle cx="${bx}" cy="${by}" r="${2+(j%4)*.67}" fill="${c.a>delay+1?'#b57a52':'#ffe4a5'}" stroke="#b47c53" stroke-opacity=".67" stroke-width="1"/>`;
+  }
+  const steam=(bottom==='焦げ')?`<path d="M${x-20} ${y-57}q-16-15 0-30t0-29m25 56q-16-15 0-30t0-29" fill="none" stroke="#e6cacc" stroke-width="4" opacity=".78"/>`:'';
+  return `<ellipse cx="${x+4}" cy="${y+14}" rx="81" ry="65" fill="#1e202c" opacity=".65"/><ellipse cx="${x}" cy="${y+6-jump}" rx="76" ry="60" fill="${tint(c.a,c.s)}"/><ellipse cx="${x-1}" cy="${y-jump}" rx="76" ry="57" fill="${color}" stroke="${c.s?tint(c.a,c.s):'#e1a969'}" stroke-width="5"/><ellipse cx="${x-12}" cy="${y-14-jump}" rx="55" ry="35" fill="#f9dfae" opacity=".15"/>${bubbles}${steam}`;
+ }).join('');
+ return `<defs><linearGradient id="metal" x2=".9" y2="1"><stop stop-color="#6d5c76"/><stop offset=".61" stop-color="#44394d"/><stop offset="1" stop-color="#343047"/></linearGradient><radialGradient id="warm"><stop stop-color="#ac6354" stop-opacity="${.07+.16*temp}"/><stop offset="1" stop-color="#ac6354" stop-opacity="0"/></radialGradient><pattern id="grain" width="12" height="11" patternUnits="userSpaceOnUse"><path d="M1 1h1m8 3h1m-5 4h1" opacity=".17" stroke="#dcbdb3" stroke-width=".8"/></pattern></defs><path d="M746 160q78-2 146 13v40q-75 4-145-11z" fill="#39334a" stroke="#241f32" stroke-width="4"/><ellipse cx="850" cy="193" rx="13" ry="6" fill="#d0b3b7"/><ellipse cx="445" cy="187" rx="360" ry="156" fill="#27253b" stroke="#261f34" stroke-width="7"/><ellipse cx="445" cy="176" rx="354" ry="146" fill="url(#metal)" stroke="#7e6e87" stroke-width="5"/><ellipse cx="445" cy="176" rx="332" ry="128" fill="url(#warm)"/><ellipse cx="445" cy="176" rx="341" ry="133" fill="url(#grain)"/>${dish}<circle cx="777" cy="174" r="5" fill="#bba1a7"/><circle cx="780" cy="194" r="5" fill="#bba1a7"/>`;
+}
+for(let i=0;i<3;i++)$('s'+i).onclick=()=>act(i);
+$('start').onclick=()=>play('round');$('practice').onclick=()=>play('practice');$('pause').onclick=pause;
+for(const b of document.querySelectorAll('[data-heat]'))b.onclick=()=>{heat=+b.dataset.heat;markHeat();sync(true)};
+document.addEventListener('keydown',e=>{if(!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&['1','2','3'].includes(e.key)&&!e.target.closest('input,textarea,select')){e.preventDefault();act(+e.key-1)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode&&!paused)pause()});
+note('はじめてなら、練習で焼き色を試せるよ。');markHeat();sync(true);requestAnimationFrame(animate);
+</script></html>

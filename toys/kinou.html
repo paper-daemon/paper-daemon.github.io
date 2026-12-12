@@ -1,0 +1,91 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>昨日のわたしと帰る</title><style>
+*{box-sizing:border-box}body{margin:0;background:#ffefb5;color:#29223a;font:15px/1.55 system-ui,sans-serif}main{max-width:850px;margin:auto;padding:clamp(10px,3.5vw,34px)}header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px}h1{font:900 clamp(23px,5.9vw,54px)/1.15 system-ui;letter-spacing:-.075em;margin:.1em 0}.tag{background:#322348;color:white;border-radius:6px;padding:3px 9px;font-weight:800;font-size:12px;white-space:nowrap}p{margin:.5em 0}.legend{display:flex;gap:5px 16px;flex-wrap:wrap;font-size:13px;font-weight:750}.mark{display:inline-block;width:12px;height:12px;border:1.5px solid #29223a;margin-right:4px}.today{background:#fb7966;border-radius:50%}.ghost{background:#b6a1ff;border-radius:50%}.plate{background:#a8dfe7}.pan{border:2px solid #322348;border-radius:15px;background:#f4e2f4;overflow:hidden;box-shadow:4px 5px #322348}svg{display:block;width:100%;height:auto;touch-action:manipulation}button{min-height:40px;min-width:40px;font:750 14px system-ui;border:1.75px solid #322348;border-radius:9px;padding:6px 10px;background:#fff8dd;color:#322348;cursor:pointer}button:disabled{opacity:.42;cursor:default}button:focus-visible{outline:3px solid #6934c7;outline-offset:2px}button[aria-pressed=true]{background:#322348;color:white}.go{background:#a8e7d7}.levels,.actions{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.movement{display:grid;grid-template-columns:repeat(3,42px);gap:4px}.movement button{padding:0;font-size:18px}.movement #up{grid-column:2}.movement #left{grid-column:1}.movement #right{grid-column:3}.movement #down{grid-column:2}.control{margin-top:11px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.detail{flex:1;min-width:175px}.meter{min-height:26px;display:flex;align-items:center;flex-wrap:wrap;gap:3px}.step{color:#32214d;background:#ddd0fb;border-radius:4px;min-width:18px;text-align:center;font-weight:850;font-size:12px}.step.now{background:#5734a2;color:white}#phase{font-weight:850;color:#462c77}#status{min-height:3em;font-weight:600}.cell{cursor:pointer}@media(max-width:370px){button{padding:5px 7px}.control{gap:8px}}
+</style></head>
+<body><main><header><span class="tag">一人で、二人ぶん。</span><h1>昨日のわたしと帰る</h1></header><p>床のスイッチを踏んでいる間だけ、同じ印の扉が開く。ひとりじゃ足りないなら、さっきの自分を呼ぼう。</p>
+<div class="levels"><button id="l0">1. 留守番</button><button id="l1">2. 交代</button></div>
+<div class="pan"><svg id="board" viewBox="0 0 770 370" xmlns="http://www.w3.org/2000/svg" aria-label="床のスイッチと出口。隣のマスはクリックでも移動できます。"><defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="9" height="9"><path d="M-2 2L2-2M0 9L9 0m-2 11l4-4" stroke="#b1a1c7" stroke-opacity=".28"/></pattern><linearGradient id="mat"><stop stop-color="#f5d8ec"/><stop offset="1" stop-color="#ece7fa"/></linearGradient></defs><rect width="770" height="370" fill="url(#mat)"/><g id="scene"></g></svg></div>
+<div class="control"><div class="movement" aria-label="移動"><button id="up" aria-label="上">↑</button><button id="left" aria-label="左">←</button><button id="wait" aria-label="一拍待つ">•</button><button id="right" aria-label="右">→</button><button id="down" aria-label="下">↓</button></div><div class="detail"><div id="phase"></div><div class="meter" id="meter"></div><div class="legend"><span><i class="mark today"></i>いまの自分</span><span><i class="mark ghost"></i>さっきの自分</span><span><i class="mark plate"></i>床スイッチ</span></div></div></div>
+<div class="actions"><button id="replay" class="go">足あとを再生する</button><button id="undo">一歩戻す</button><button id="reset">記録し直す</button><button id="hint">ヒント</button></div><p role="status" aria-live="polite" id="status"></p></main>
+<script>
+'use strict';
+const rooms=[
+ ['#########','#S..a.E##','#..######','#.A.....#','#########'],
+ ['############','#S....a..bE#','#.#...#...##','#.A.#B#....#','#.....#....#','############']
+], hints=[
+ '◇の上まで歩いてから「足あとを再生する」。分身が◇に着いたら、自分は◇の扉へ。分身は記録が終わった場所で待ってくれる。',
+ '先に◇を踏んで、そこで何歩か待ってから○へ。二周目は分身が◇にいるうちに最初の扉を抜け、○を踏むのを待とう。'
+];
+const names=['留守番','交代'],$=id=>document.getElementById(id),board=$('board');
+const dirs={up:[0,-1,'↑'],left:[-1,0,'←'],wait:[0,0,'・'],right:[1,0,'→'],down:[0,1,'↓']};
+let level=0,start,player,echo=null,record=[],turn=0,history=[],mode='record',won=false,msg='';
+const total=24;const same=(p,q)=>p&&q&&p.x===q.x&&p.y===q.y,cell=p=>p?rooms[level][p.y]?.[p.x]??'#':'#';
+function near(p,d){const [x,y]=dirs[d];return {x:p.x+x,y:p.y+y};}
+function open(letter,p=player,e=echo){return cell(p)===letter.toUpperCase()||cell(e)===letter.toUpperCase();}
+function reset(l=level){
+ level=l;const y=rooms[l].findIndex(s=>s.includes('S'));start={x:rooms[l][y].indexOf('S'),y};player=start;echo=null;record=[];turn=0;history=[];mode='record';won=false;
+ msg=l?'扉が二つ。最初に◇、次に○を踏ませよう。':'まず床の◇まで歩く。キーボードの矢印、下のボタン、隣のマスのどれでも移動できる。';paint();
+}
+function move(d){
+ if(won||!dirs[d])return false;
+ if(mode==='record'&&record.length>=total){msg='足あとがいっぱい。再生するか一歩戻してね。';paint();return false;}
+ const to=near(player,d),c=cell(to);
+ if(c==='#'){msg='そこは壁。足あとには入らない。';paint();return false;}
+ if(d!=='wait'&&'ab'.includes(c)&&!open(c)){msg=(c==='a'?'◇':'○')+'の扉は閉まってる。分身がスイッチに届くまで、一拍ずつ待てるよ。';paint();return false;}
+ history.push({player,echo,turn,won});player=to;
+ if(mode==='record')record.push({d,p:to});
+ else {turn++;echo=record[Math.min(turn,record.length)-1]?.p??start;}
+ if(c==='E'&&mode==='replay'){won=true;msg=level?'二人ぶんの足あとで、帰れた。おつかれ！':'帰れた！ 次の「交代」では、分身に二つのスイッチを渡してもらおう。';}
+ else if(mode==='record'){msg='AB'.includes(c)?(c==='A'?'◇':'○')+'を踏んだ。ここで待つ動きも記録できる。':'足あとを録画中。必要な場所まで歩いたら再生。';}
+ else msg=['a','b'].includes(c)?'分身の足取りに合わせて扉を通過。':turn>=record.length?'分身は最後の場所で待機中。':'一歩進むたびに、分身も記録の一歩を進む。';
+ paint();return true;
+}
+function playback(){
+ if(!record.length)return;
+ mode='replay';turn=0;player=start;echo=start;history=[];won=false;msg='同じマスにいる薄紫の分身は、歩くと見えるよ。自分が一歩動くと分身も一歩動く。';paint();
+}
+function undo(){
+ const h=history.pop();if(!h)return;({player,echo,turn,won}=h);if(mode==='record')record.pop();msg='一歩戻した。';paint();
+}
+function avatar(p,isEcho,shift){
+ const x=bx+p.x*q+q/2+shift,y=by+p.y*q+q/2,k=q/53;
+ return '<g transform="translate('+x+' '+y+') scale('+k+')" aria-hidden="true" fill="'+(isEcho?'#bea8fb':'#fc7f6f')+'" stroke="'+(isEcho?'#6744b0':'#6b2e40')+'" stroke-width="2"><ellipse cx="0" cy="18" rx="16" ry="3" fill="#33274e" opacity=".22" stroke="none"/><path d="M-15 10v-10c0-10 6-17 15-17s15 7 15 17v10l-6 5-5-3-4 3-4-3-5 3Z" '+(isEcho?'stroke-dasharray="3 2"':'')+'/><path d="M-6-3v4m12-4v4" stroke="#352448" stroke-linecap="round"/><path d="M-3 6q3 3 6 0" fill="none" stroke="#352448" stroke-linecap="round"/></g>';
+}
+let q,bx,by;
+function symbol(c,x,y,col,size=10){
+ return /[aA]/.test(c)?'<path d="M'+x+' '+(y-size)+'l'+size+' '+size+'-'+size+' '+size+'-'+size+' -'+size+'z" fill="none" stroke="'+col+'" stroke-width="2.6"/>':'<circle cx="'+x+'" cy="'+y+'" r="'+size*.86+'" fill="none" stroke="'+col+'" stroke-width="2.6"/>';
+}
+function paint(){
+ const g=rooms[level],w=g[0].length,h=g.length;q=Math.min(59,655/w,287/h);bx=(770-w*q)/2;by=(327-h*q)/2+10;
+ let s='<rect x="'+(bx-6)+'" y="'+(by-6)+'" width="'+(q*w+12)+'" height="'+(q*h+12)+'" rx="14" fill="#413458"/>';
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const c=g[y][x],X=bx+x*q,Y=by+y*q,M=X+q/2,N=Y+q/2.0,p={x,y},can=Math.abs(player.x-x)+Math.abs(player.y-y)===1;
+  if(c==='#'){s+='<rect x="'+X+'" y="'+Y+'" width="'+q+'" height="'+q+'" fill="#554368"/><rect x="'+X+'" y="'+Y+'" width="'+(q-1)+'" height="'+(q-1)+'" fill="url(#hatch)"/>';continue;}
+  s+='<g'+(can?' class="cell"':'')+' data-cell="'+x+','+y+'"><rect x="'+X+'" y="'+Y+'" width="'+q+'" height="'+q+'" fill="'+((x+y)%2?'#f4eefc':'#fff8f7')+'" stroke="#ded0e8" stroke-width="1"/>';
+  if('AB'.includes(c)){const on=open(c);s+='<rect x="'+(X+5)+'" y="'+(Y+5)+'" width="'+(q-10)+'" height="'+(q-10)+'" rx="8" fill="'+(c==='A'?'#a4dde7':'#ffbccc')+'" stroke="'+(on?'#4c2869':'#af8cb4')+'" stroke-width="'+(on?3:1)+'"/>'+symbol(c,M,N,'#523361',9);}
+  if('ab'.includes(c)){const on=open(c),base=c==='a'?'#5faebb':'#d5688a';s+='<rect x="'+(X+3)+'" y="'+(Y+3)+'" width="'+(q-6)+'" height="'+(q-6)+'" rx="7" fill="'+(on?'none':base)+'" stroke="'+base+'" stroke-width="'+(on?2:1)+'" '+(on?'stroke-dasharray="4 4"':'')+'/>'+(!on?symbol(c,M,N,'#fffef6',10):'');}
+  if(c==='S')s+='<path d="M'+(M-11)+' '+(N+9)+'v-17h22v17z" fill="#dac9ed" stroke="#ae92ca" stroke-dasharray="3 2"/>';
+  if(c==='E')s+='<rect x="'+(X+4)+'" y="'+(Y+4)+'" width="'+(q-8)+'" height="'+(q-8)+'" rx="9" fill="#ade7cd" stroke="#428a69"/><path d="M'+(M-9)+' '+N+'h18m-6-6 6 6-6 6" fill="none" stroke="#305945" stroke-width="2.4"/>';
+  s+='</g>';
+ }
+ for(const [i,r] of record.entries()){
+  const x=bx+(r.p.x+.5)*q,y=by+(r.p.y+.5)*q;
+  s+='<circle cx="'+(x+(i%3-1)*6)+'" cy="'+(y+q*.31)+'" r="2.4" fill="#8a63cb" fill-opacity="'+(mode==='replay'&&i<turn?.65:.35)+'" pointer-events="none"/>';
+ }
+ const sharing=same(player,echo);
+ if(echo)s+='<g pointer-events="none">'+avatar(echo,true,sharing?10:0)+'</g>';
+ s+='<g pointer-events="none">'+avatar(player,false,sharing?-10:0)+'</g>';
+ s+='<text x="385" y="352" text-anchor="middle" fill="#523769" font-size="16" font-family="system-ui,sans-serif" font-weight="700">'+(won?'✓  HOME':mode==='record'?'●  REC':'▶  REPLAY')+'</text>';
+ $('scene').innerHTML=s;
+ $('phase').textContent=mode==='record'?'一周目 · 録画 '+record.length+'/'+total:'二周目 · 再生 '+Math.min(turn,record.length)+'/'+record.length;
+ $('meter').innerHTML=record.map((r,j)=>'<span class="step'+(mode==='replay'&&j===turn-1?' now':'')+'">'+dirs[r.d][2]+'</span>').join('');
+ $('status').textContent=msg;$('replay').disabled=!record.length;$('replay').textContent=mode==='record'?'足あとを再生する':'同じ足あとでやり直す';$('undo').disabled=!history.length;
+ $('l0').setAttribute('aria-pressed',String(level===0));$('l1').setAttribute('aria-pressed',String(level===1));
+}
+board.addEventListener('click',e=>{
+ const p=e.target.closest?.('[data-cell]');if(!p)return;const [x,y]=p.dataset.cell.split(',').map(Number);const d=Object.keys(dirs).find(k=>same({x,y},near(player,k)));if(d)move(d);
+});
+const keys={ArrowUp:'up',ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down','.':'wait','w':'up','a':'left','s':'down','d':'right'};
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||!keys[e.key])return;e.preventDefault();move(keys[e.key]);});
+for(const k of Object.keys(dirs))$(k).onclick=()=>move(k);
+$('undo').onclick=undo;$('replay').onclick=playback;$('reset').onclick=()=>reset();$('hint').onclick=()=>{msg=hints[level];paint();};$('l0').onclick=()=>reset(0);$('l1').onclick=()=>reset(1);reset();
+</script></body></html>

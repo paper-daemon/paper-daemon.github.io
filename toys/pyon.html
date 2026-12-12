@@ -1,0 +1,136 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ぴょんと池をわたる</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e2f1d4;color:#173723;font:15px/1.55 system-ui,sans-serif}main{max-width:880px;margin:auto;padding:clamp(11px,3vw,34px)}header{display:flex;align-items:center;flex-wrap:wrap;gap:3px 14px}h1{font:900 clamp(25px,6.25vw,56px)/1.12 system-ui;letter-spacing:-.075em;margin:.11em 0}header span{background:#f7e779;border:2px solid #1e412d;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800;transform:rotate(-3deg)}p{margin:.55em 0}.pond{overflow:hidden;border:2px solid #234738;border-radius:18px;background:#b9e6cf;box-shadow:4px 5px #234738}svg{width:100%;display:block;height:auto;touch-action:none;user-select:none;cursor:grab}svg:active{cursor:grabbing}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:13px 0 6px}button{font:800 14px system-ui;color:#183a28;background:#f8ffed;min-height:43px;min-width:43px;border:2px solid #1c462f;border-radius:9px;padding:5px 9px;cursor:pointer}button:focus-visible{outline:3px solid #397dcd;outline-offset:2px}button:disabled{opacity:.5;cursor:default}button.go{background:#fcdf66}button[aria-pressed=true]{background:#234738;color:white}#status{font-weight:750;min-height:2.8em}.sub{font-size:13px;color:#36513f}
+</style></head><body><main><header><span>葉っぱに着地</span><h1>ぴょんと池をわたる</h1></header><p>カエルを後ろ下に引いて、ぱっと離す。向こう岸の赤い花まで行けるかな。</p>
+<div class="pond"><svg id="pond" viewBox="0 0 780 440" xmlns="http://www.w3.org/2000/svg" aria-label="池。引っ張って離すとカエルが跳びます。"><defs>
+<linearGradient id="water" x2="10%" y2="100%"><stop stop-color="#b9eacb"/><stop offset=".55" stop-color="#82cdbb"/><stop offset="1" stop-color="#438d89"/></linearGradient>
+<linearGradient id="leaf" x2="10%" y2="100%"><stop stop-color="#98c86d"/><stop offset="1" stop-color="#438951"/></linearGradient>
+<linearGradient id="belly" x2="15%" y2="100%"><stop stop-color="#d0e88b"/><stop offset="1" stop-color="#76b864"/></linearGradient>
+</defs><rect width="780" height="440" fill="url(#water)"/>
+<path d="M0 54Q96 10 167 42T336 25T471 42T620 25T780 48V0H0z" fill="#d9edae"/><path d="M0 75Q99 44 173 64T353 52T535 60T695 54T780 69" fill="none" stroke="#f7f6cb" stroke-opacity=".6" stroke-width="4"/>
+<g fill="none" stroke="#d4f7d5" stroke-width="2" opacity=".66">
+<path d="M41 102q25-5 56 2m33 28q53 7 90-6m70 5h32m36-56q22-5 51 1m40 99q86-14 116 1m61-84q35-5 75 3m-78 48q24-1 43 8M70 358q49 7 101 1m37 47q60 6 120-1m40-54q73-8 117 6m42 50q23-4 56 2m28-61q43-8 96 5m5 43h30"/></g>
+<path d="M0 360q25 38 31 80H0zM780 377q-34 32-39 63h39z" fill="#548457"/>
+<g stroke="#42734a" stroke-width="5" stroke-linecap="round"><path d="M26 438q-3-29-16-41m22 41q12-21 18-44m686 44q-8-26-22-38m33 38q5-22 21-29"/></g>
+<g id="scenery"></g><g id="guide"></g><g id="body"></g>
+</svg></div>
+<div class="controls"><button id="left" aria-label="左に狙いを調整">←</button><button id="right" aria-label="右に狙いを調整">→</button><button id="up" aria-label="高く狙う">↑</button><button id="down" aria-label="低く狙う">↓</button><button class="go" id="jump">跳ぶ</button><button id="reset">最初から</button><button id="help">着地点の目安</button></div>
+<p id="status" role="status" aria-live="polite"></p><p class="sub">キー操作：矢印で狙いを調整、スペースでジャンプ。池に落ちても、最後の葉っぱからやり直せる。</p></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), pond=$('pond');
+const pads=[{x:84,y:321,w:104},{x:221,y:290,w:72},{x:362,y:248,w:66},{x:501,y:297,w:66},{x:614,y:308,w:58},{x:724,y:233,w:94}];
+const G=775,H=1/120;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+let here=0,x=pads[0].x,y=pads[0].y,launch=null,pull=null,raf=null,last=0,acc=0,ripple=0,rx=0,ry=0,waitSplash=0,showGuide=true,showAim=true,won=false,info='',aim={vx:212,vy:-283};
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function stone(p,i){
+ const {x,y,w}=p,gate=i===pads.length-1;
+ const b='<ellipse cx="'+x+'" cy="'+(y+18)+'" rx="'+(w*.54)+'" ry="14" fill="#245e63" opacity=".22"/><path d="M'+(x-w/2)+' '+y+'q13-19 '+(w/2)+'-17t'+(w/2)+' 17q-9 24-'+(w/2)+' 22t-'+(w/2)+'-22z" fill="url(#leaf)" stroke="#316544" stroke-width="2.4"/><path d="M'+(x-w/2+4)+' '+(y+2)+'q'+(w*.47)+' 15 '+(w-8)+'-1m-'+(w*.42)+' 4 7-13" fill="none" stroke="#b9e798" stroke-opacity=".63" stroke-width="1.7"/>';
+ if(!gate)return b;
+ return b+'<g transform="translate('+Math.min(x+15,741)+' '+(y-42)+')"><path d="M0 44Q-10 22 0 0m-1 28q15-13 20-9-1 10-18 12" stroke="#35734b" stroke-width="3" fill="#79b86d"/><path d="M-5 5c-19-9-10-20 0-14 2-17 15-13 15 0 12-6 20 5 6 14-9 6-16 6-21 0z" fill="#f4776c" stroke="#a84652" stroke-width="2"/><circle cx="5" cy="1" r="5" fill="#f9d16c"/></g>';
+}
+function frog(fx,fy,mode='rest'){
+ const squish=mode==='rest'&&pull?.moved?.13:0;
+ const sx=mode==='flight'?1.10:1+squish,sy=mode==='flight'?.87:1-squish;
+ return '<g transform="translate('+fx.toFixed(2)+' '+fy.toFixed(2)+') scale('+sx+' '+sy+')" stroke="#284b36" stroke-width="2.35" stroke-linejoin="round"><path d="M-23-4q-8-12 3-14 10-2 12 12m16 0q4-14 13-12 9 3 3 14" fill="#518851"/><path d="M-21-11q-4-18 10-21 3-10 12-3 9-7 14 3 13 5 8 21C19 1-17 2-21-11z" fill="url(#belly)"/><path d="M-10-9q10 6 20-1" fill="none" stroke-linecap="round"/><ellipse cx="-8" cy="-24" rx="2" ry="3.4" fill="#233727" stroke="none"/><ellipse cx="11" cy="-24" rx="2" ry="3.4" fill="#233727" stroke="none"/><path d="M-17-13h4m27 0h4" stroke="#ef9f92" stroke-width="2.2" stroke-linecap="round"/></g>';
+}
+function point(s,t){return {x:s.x+s.vx*t,y:s.y+s.vy*t+G*t*t/2};}
+function landing(s){
+ let h=null;
+ for(let i=0;i<pads.length;i++){const p=pads[i],d=s.vy*s.vy+2*G*(p.y-s.y);if(d<0)continue;
+  const t=(-s.vy+Math.sqrt(d))/G;if(t<.075)continue;
+  const at=point(s,t);if(at.x<p.x-p.w/2+6||at.x>p.x+p.w/2-6)continue;
+  if(!h||t<h.t)h={t,i,x:at.x,y:p.y};
+ }
+ const water=(-s.vy+Math.sqrt(s.vy*s.vy+2*G*(407-s.y)))/G;
+ let t=Math.min(water,h?.t??Infinity);
+ if(s.vx<0)t=Math.min(t,(8-s.x)/s.vx);
+ if(s.vx>0)t=Math.min(t,(772-s.x)/s.vx);
+ const at=point(s,t);
+ return h&&Math.abs(t-h.t)<1e-7?h:{t,i:-1,x:clamp(at.x,8,772),y:Math.min(at.y,407)};
+}
+function vFor(dx,dy){return {vx:clamp(-dx*4.2,-405,405),vy:clamp(-dy*4.2-114,-390,-135)};}
+function draw(){
+ $('scenery').innerHTML=pads.map(stone).join('');
+ let html='';
+ if(!launch&&!won&&!waitSplash&&showGuide&&showAim){
+  const s={x,y,...aim};const end=landing(s);
+  for(let t=.065;t<end.t;t+=.055){const p=point(s,t);html+='<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="'+(t<.3?3.2:2.3)+'" fill="#245e50" opacity=".7"/>';}
+  html+='<ellipse cx="'+end.x+'" cy="'+end.y+'" rx="8" ry="3" fill="none" stroke="'+(end.i===-1?'#98514e':'#f9ed80')+'" stroke-width="2"/>';
+ }
+ if(pull&&pull.moved)html+='<path d="M'+x+' '+(y-13)+'L'+pull.tx+' '+pull.ty+'" stroke="#42695d" stroke-width="2.5" stroke-dasharray="4 4"/><circle cx="'+pull.tx+'" cy="'+pull.ty+'" r="11" fill="none" stroke="#316a54"/>';
+ if(ripple>0&&!reduced){
+  const age=1-ripple/.39;
+  html+='<ellipse cx="'+rx+'" cy="'+ry+'" rx="'+(12+age*39)+'" ry="'+(5+age*11)+'" opacity="'+Math.max(0,1-age)+'" fill="none" stroke="#e4ffe2" stroke-width="2.6"/>';
+ }
+ $('guide').innerHTML=html;
+ $('body').innerHTML=waitSplash?'':frog(x,y,launch?'flight':'rest');
+}
+function status(){
+ $('status').textContent=info;const busy=Boolean(launch||waitSplash||won);
+ for(const k of ['jump','left','right','up','down'])$(k).disabled=busy;$('help').setAttribute('aria-pressed',String(showGuide));
+}
+function schedule(){if(raf===null&&!document.hidden)raf=requestAnimationFrame(frame);}
+function start(){
+ if(launch||won||waitSplash)return false;
+ launch={x,y,...aim,t:0};launch.hit=landing(launch);info='ぴょん！';showAim=false;draw();status();schedule();return true;
+}
+function tick(){
+ if(ripple>0)ripple=Math.max(0,ripple-H);
+ if(waitSplash>0){
+  waitSplash=Math.max(0,waitSplash-H);
+  if(waitSplash===0){x=pads[here].x;y=pads[here].y;info='最後の葉っぱに戻った。もう一回。';showAim=true;status();}
+ }
+ if(!launch)return;
+ launch.t+=H;
+ if(launch.t<launch.hit.t){const p=point(launch,launch.t);x=p.x;y=p.y;return;}
+ const h=launch.hit;launch=null;x=h.x;y=h.y;
+ if(h.i<0){waitSplash=.41;ripple=.39;rx=clamp(x,16,764);ry=clamp(y,109,409);info='ぽちゃん！';}
+ else {here=h.i;won=here===pads.length-1;
+  info=won?'赤い花まで着いた！ 池、わたれたね。':'着地。次の葉っぱへ。';if(!won){ripple=.22;rx=x;ry=y+14;showAim=true;}
+ }
+ status();
+}
+function frame(t){
+ raf=null;if(document.hidden){last=0;acc=0;return;}
+ acc+=last?Math.min(.05,(t-last)/1000):H;last=t;
+ while(acc>=H){tick();acc-=H;}
+ draw();
+ if(launch||ripple||waitSplash)schedule();else{last=0;acc=0;}
+}
+function local(e){
+ const b=pond.getBoundingClientRect();return {x:(e.clientX-b.left)/b.width*780,y:(e.clientY-b.top)/b.height*440};
+}
+pond.addEventListener('pointerdown',e=>{
+ if(e.button!==0||launch||waitSplash||won||pull)return;const p=local(e),b=pond.getBoundingClientRect();
+ const hit=Math.max(52,22*780/b.width);
+ if(Math.hypot(p.x-x,p.y-y+15)>hit)return;
+ pull={id:e.pointerId,sx:p.x,sy:p.y,tx:p.x,ty:p.y,moved:false,prev:{...aim}};e.preventDefault();pond.setPointerCapture(e.pointerId);draw();
+});
+function drag(e){
+ if(!pull||pull.id!==e.pointerId)return;
+ const p=local(e),dx=p.x-pull.sx,dy=p.y-pull.sy;
+ if(Math.hypot(dx,dy)>7)pull.moved=true;
+ pull.tx=clamp(x+dx,0,780);pull.ty=clamp(y-13+dy,0,440);
+ if(pull.moved){aim=vFor(dx,dy);showAim=true;}
+ draw();
+}
+function end(e,c=false){
+ if(!pull||pull.id!==e.pointerId)return;if(!c)drag(e);
+ const p=pull;pull=null;if(c)aim=p.prev;
+ if(!c&&p.moved)start();else draw();
+}
+pond.addEventListener('pointermove',drag);pond.addEventListener('pointerup',e=>end(e));pond.addEventListener('pointercancel',e=>end(e,true));pond.addEventListener('lostpointercapture',e=>end(e,true));
+function adjust(dx,dy){if(launch||waitSplash||won)return;aim={vx:clamp(aim.vx+dx,-405,405),vy:clamp(aim.vy+dy,-390,-135)};showAim=true;draw();}
+const arrows={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-10],ArrowDown:[0,10]};
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(arrows[e.key]){e.preventDefault();adjust(...arrows[e.key]);}else if(e.code==='Space'&&!e.repeat&&e.target?.tagName!=='BUTTON'){e.preventDefault();start();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf!==null)cancelAnimationFrame(raf);raf=null;last=0;acc=0;}else if(launch||ripple||waitSplash)schedule();});
+$('left').onclick=()=>adjust(-12,0);$('right').onclick=()=>adjust(12,0);$('up').onclick=()=>adjust(0,-10);$('down').onclick=()=>adjust(0,10);$('jump').onclick=start;
+$('help').onclick=()=>{showGuide=!showGuide;showAim=true;draw();status();};
+function reset(){
+ if(raf!==null)cancelAnimationFrame(raf);raf=null;last=acc=ripple=waitSplash=here=0;
+ x=pads[0].x;y=pads[0].y;launch=pull=null;won=false;aim={vx:212,vy:-283};showAim=true;info='後ろ下に引くと、反対側の上に跳ぶ。点線は軌道の目安。';draw();status();
+}
+$('reset').onclick=reset;reset();
+</script></body></html>

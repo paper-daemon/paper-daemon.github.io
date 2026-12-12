@@ -1,0 +1,131 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>たぬきの福笑い</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff7dc;color:#442c29;font:15px/1.55 system-ui,sans-serif}main{max-width:820px;margin:auto;padding:clamp(10px,4vw,35px)}header{display:flex;align-items:center;gap:5px 14px;flex-wrap:wrap}h1{margin:.12em 0;font:900 clamp(30px,7vw,61px)/1.1 "Noto Serif CJK JP",serif;letter-spacing:-.09em}.tag{color:#971f28;background:#fff3ac;border:2px solid #a94b38;border-radius:18px;padding:2px 10px;font-weight:800;white-space:nowrap}.panel{border:2px solid #69424c;border-radius:15px;background:#fceac3;overflow:hidden;box-shadow:4px 5px #ae6653}#board{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none;cursor:crosshair}.ops,.picks{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0}button{font:750 14px system-ui;min-height:43px;min-width:45px;background:#fffaf0;color:#542f37;border:2px solid #79474e;border-radius:9px;padding:5px 8px;cursor:pointer}button:focus-visible,svg:focus-visible{outline:3px solid #275db9;outline-offset:2px}button[aria-pressed=true]{background:#632c37;color:#fff9dc}button:disabled{opacity:.45;cursor:default}.accent{background:#ffd46e}#status{font-weight:750;margin:.3em 0 .5em;min-height:1.65em}.hint{font-size:13px;color:#62414a}.picks svg{width:34px;height:29px;display:block;margin:auto}.picks button{min-width:61px;line-height:1.12}.picks button.pel{border-style:dashed}@media(max-width:370px){.picks{gap:4px}.picks button{min-width:48px;padding:3px 5px}}
+</style></head>
+<body><main><header><span class="tag">顔が見えるのは最後</span><h1>たぬきの福笑い</h1></header><p>目や鼻を選んで、顔の上を押す。置いたパーツは、できあがりまで見えないよ。</p>
+<div class="picks" aria-label="顔のパーツ"><button id="p0"></button><button id="p1"></button><button id="p2"></button><button id="p3"></button><button id="p4"></button><button id="p5"></button></div>
+<div class="panel"><svg id="board" viewBox="0 0 720 565" xmlns="http://www.w3.org/2000/svg" tabindex="0" aria-label="福笑い台紙。顔の上をタップして置けます。矢印キーで移動し、Enterで置けます。"><defs>
+<pattern id="weave" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M1 6h10m-5-5v10" stroke="#b98b6a" stroke-opacity=".14" fill="none" stroke-width=".8"/></pattern>
+<linearGradient id="fur" x2="15%" y2="100%"><stop stop-color="#d9a277"/><stop offset="1" stop-color="#ab684e"/></linearGradient>
+<linearGradient id="muzzle" x2="15%" y2="100%"><stop stop-color="#ffefd4"/><stop offset="1" stop-color="#efc69e"/></linearGradient>
+</defs>
+<rect width="720" height="565" fill="#fce8bd"/><rect width="720" height="565" fill="url(#weave)"/>
+<path d="M23 20h674v525H23z" fill="none" stroke="#ad6850" stroke-width="2"/><path d="M31 28h658v509H31z" fill="none" stroke="#ad6850" stroke-width="1" stroke-dasharray="3 5"/>
+<g fill="#d36b54" stroke="#a6534a" stroke-width="1.4">
+<path d="M74 74q-29-4-13-19 11-5 13 12 15-18 20-4 2 12-18 13 13 13 0 16-12-1-2-18z"/><path d="M638 74q29-4 13-19-11-5-13 12-15-18-20-4-2 12 18 13-13 13 0 16 12-1 2-18z"/><path d="M68 499l7 15 15 7-15 7-7 13-7-13-14-7 14-7z"/><path d="M652 499l7 15 15 7-15 7-7 13-7-13-14-7 14-7z"/>
+</g>
+<g fill="#fff3ca" stroke="#8a544b" stroke-width="4"><path d="M176 181c-64-55-72-106-27-128 42-20 89 15 112 61"/><path d="M544 181c64-55 72-106 27-128-42-20-89 15-112 61"/></g>
+<g fill="#b17967" stroke="#9b6255" stroke-width="2"><path d="M176 148c-51-34-60-62-32-71 26-9 56 13 69 40z"/><path d="M544 148c51-34 60-62 32-71-26-9-56 13-69 40z"/></g>
+<path d="M178 155c43-46 113-64 172-63l18-24 12 27c77 3 135 26 166 67 58 52 68 138 27 204-34 51-112 103-216 109-108-5-180-51-221-108-41-61-26-149 42-212z" fill="#8c554b" opacity=".21" transform="translate(0 10)"/>
+<path d="M178 155c43-46 113-64 172-63l18-24 12 27c77 3 135 26 166 67 58 52 68 138 27 204-34 51-112 103-216 109-108-5-180-51-221-108-41-61-26-149 42-212z" fill="url(#fur)" stroke="#71494b" stroke-width="4"/>
+<path d="M159 316c32 15 68-30 124-41 40-9 68 8 77 33 14-25 43-45 79-33 54 14 86 56 126 40-15 62-79 128-205 136-125-10-190-68-201-135z" fill="url(#muzzle)" stroke="#c39776" stroke-width="2.5"/>
+<path d="M246 150q15-15 34-15m164 1q19 2 35 17" stroke="#edbb91" stroke-width="3" stroke-linecap="round" fill="none"/>
+<g id="helpers"></g><g id="features"></g>
+<path d="M326 490q-30-22-48-7 9 27 26 33l39-13q20 15 36 0l41 13q20-5 27-32-16-16-50 9-22-14-38-4-11-7-33 1z" fill="#bb4b48" stroke="#7f393c" stroke-width="2.5"/>
+<g fill="none" stroke="#f6ae75" stroke-width="2.4"><path d="M326 492l-21 10m90-8 24 9"/></g>
+</svg></div>
+<div class="ops"><button id="ccw" aria-label="反時計回りに回す">↶ 回す</button><button id="cw" aria-label="時計回りに回す">↷ 回す</button><button id="guide">うすく下絵</button><button id="undo">一手戻す</button><button id="reveal" class="accent">顔を見る</button><button id="reset">もう一回</button><button id="save" disabled>画像を保存</button></div>
+<p id="status" role="status" aria-live="polite"></p><p class="hint">キー操作：1〜6でパーツを選ぶ。矢印で動かしてEnterで置く。Shift＋矢印で大きく動く。</p></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),board=$('board');
+const parts=[
+ {n:'左目',x:253,y:244,a:-6,s:'<ellipse cx="0" cy="2" rx="35" ry="24" fill="#6f494c" transform="rotate(-17)"/><ellipse cx="2" cy="0" rx="13" ry="16" fill="#fff4cc"/><ellipse cx="5" cy="1" rx="6" ry="10" fill="#422d36"/><circle cx="7" cy="-2" r="2.2" fill="#fff5d9"/>'},
+ {n:'右目',x:469,y:244,a:7,s:'<ellipse cx="0" cy="2" rx="35" ry="24" fill="#6f494c" transform="rotate(17)"/><ellipse cx="-2" cy="0" rx="13" ry="16" fill="#fff4cc"/><ellipse cx="-5" cy="1" rx="6" ry="10" fill="#422d36"/><circle cx="-3" cy="-2" r="2.2" fill="#fff5d9"/>'},
+ {n:'鼻',x:360,y:323,a:0,s:'<path d="M-22-5q5-12 22-11 17 0 21 11 1 9-19 17Q-20 6-22-5z" fill="#52323b"/><path d="M-9-8q11-4 20 0" stroke="#aa7073" stroke-width="3" fill="none" stroke-linecap="round"/>'},
+ {n:'口',x:360,y:376,a:0,s:'<path d="M-29-8q33 14 58-2Q18 24-1 22-22 20-29-8z" fill="#6b3945" stroke="#522d37" stroke-width="2"/><path d="M-12 14q12-13 24 0-10 11-24 0z" fill="#e48784"/>'},
+ {n:'ほっぺ',x:360,y:329,a:0,s:'<ellipse cx="-91" cy="0" rx="20" ry="8" fill="#e9877b" opacity=".87"/><ellipse cx="91" cy="0" rx="20" ry="8" fill="#e9877b" opacity=".87"/><path d="M-98 4l4-8m4 8 4-8m171 8 4-8m4 8 4-8" stroke="#a95b65" stroke-width="1.8"/>'},
+ {n:'まゆ',x:360,y:198,a:0,s:'<path d="M-96 2q20-17 41-6m111 0q21-11 41 6" fill="none" stroke="#77484e" stroke-width="8" stroke-linecap="round"/>'}
+];
+let picked=0,positions=[],undo=[],angles=[],cursor=null,visible=false,guide=false,info='';
+const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
+const setCursor=(x,y)=>{cursor={x:clamp(x,112,608),y:clamp(y,106,452)};};
+function transform(i,p){return '<g transform="translate('+p.x.toFixed(2)+' '+p.y.toFixed(2)+') rotate('+p.a+')">'+parts[i].s+'</g>';}
+function swatches(){
+ for(const [i,p] of parts.entries()){
+  const b=$('p'+i),v=i>=4?' -119 -21 238 43':' -43 -29 86 58';
+  b.innerHTML='<svg viewBox="'+v.trim()+'" aria-hidden="true">'+p.s+'</svg>'+p.n+(positions[i]?' ✓':'');
+  b.setAttribute('aria-label',p.n+(positions[i]?'、配置済み':'、未配置'));
+  b.setAttribute('aria-pressed',String(i===picked&&!visible));b.disabled=visible;
+  b.className=positions[i]?'pel':'';
+ }
+}
+function draw(){
+ let g='',f='';
+ if(!visible){
+  if(guide)g+='<g opacity=".19" pointer-events="none">'+parts.map((p,i)=>transform(i,p)).join('')+'</g>';
+  if(cursor)g+='<g fill="none" stroke="#772d3f" stroke-width="2" pointer-events="none"><circle cx="'+cursor.x+'" cy="'+cursor.y+'" r="12" stroke-dasharray="2 4"/><path d="M'+(cursor.x-18)+' '+cursor.y+'h10m16 0h10M'+cursor.x+' '+(cursor.y-18)+'v10m0 16v10"/></g>';
+ }else f=positions.map((p,i)=>p?transform(i,p):'').join('');
+ $('helpers').innerHTML=g;$('features').innerHTML=f;
+ swatches();
+ $('guide').setAttribute('aria-pressed',String(guide));
+ for(const m of ['ccw','cw','undo','guide'])$(m).disabled=visible||m==='undo'&&!undo.length;
+ $('reveal').disabled=visible||positions.filter(Boolean).length!==parts.length;$('save').disabled=!visible;
+ $('status').textContent=info;
+}
+function reset(){
+ picked=0;positions=parts.map(()=>null);undo=[];angles=parts.map(()=>0);visible=false;guide=false;cursor=null;info='左目から。台紙の好きなところを押してね。';draw();
+}
+function choose(i){
+ if(visible)return;picked=i;
+ const p=positions[i];if(p)setCursor(p.x,p.y);
+ info=parts[i].n+'を選んだ。'+(p?'もう一度置くと、前の位置と入れ替わる。':'好きな場所へ。');
+ draw();
+}
+function place(x,y){
+ if(visible)return false;
+ setCursor(x,y);undo.push({i:picked,was:positions[picked]});
+ const n=parts[picked].n;positions[picked]={x:cursor.x,y:cursor.y,a:angles[picked]};
+ const more=parts.findIndex((_,i)=>!positions[i]);
+ if(more>=0){picked=more;info=n+'を置いた。次は'+parts[more].n+'。';}else info='全部置けた。さて、どんな顔？';
+ draw();return true;
+}
+let contact=null;
+function local(e){
+ const m=board.getScreenCTM?.();
+ if(m&&typeof DOMPoint!=='undefined'){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return {x:p.x,y:p.y};}
+ const b=board.getBoundingClientRect();return {x:(e.clientX-b.left)/b.width*720,y:(e.clientY-b.top)/b.height*565};
+}
+board.addEventListener('pointerdown',e=>{
+ if(e.button!==0||visible||contact!==null)return;
+ contact=e.pointerId;board.setPointerCapture(e.pointerId);const p=local(e);setCursor(p.x,p.y);draw();
+});
+board.addEventListener('pointermove',e=>{if(contact===e.pointerId&&!visible){const p=local(e);setCursor(p.x,p.y);draw();}});
+board.addEventListener('pointerup',e=>{if(contact!==e.pointerId)return;contact=null;const p=local(e);place(p.x,p.y);});
+function cancel(e){if(e.pointerId===contact){contact=null;cursor=null;draw();}}
+board.addEventListener('pointercancel',cancel);board.addEventListener('lostpointercapture',cancel);
+function rotate(d){
+ if(visible)return;angles[picked]=(angles[picked]+d+360)%360;info=parts[picked].n+'を'+(d>0?'右':'左')+'に15°回した。';draw();
+}
+function reveal(){
+ if(positions.some(p=>!p)||visible)return;
+ visible=true;info='じゃーん。今日のたぬき、できあがり。';draw();
+}
+function back(){
+ if(visible)return;const p=undo.pop();if(!p)return;picked=p.i;positions[p.i]=p.was;info=parts[p.i].n+'を一手前に戻した。';draw();
+}
+async function savePNG(){
+ if(!visible)return;
+ const cloned=board.cloneNode(true);cloned.setAttribute('width','1440');cloned.setAttribute('height','1130');cloned.removeAttribute('tabindex');
+ const svg=new XMLSerializer().serializeToString(cloned);
+ const source=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+ try{
+  const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=source;});
+  const c=document.createElement('canvas');c.width=1440;c.height=1130;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const b=await new Promise(ok=>c.toBlob(ok,'image/png'));if(!b)throw Error('PNG');
+  const out=URL.createObjectURL(b),a=document.createElement('a');a.href=out;a.download='tanuki-no-kao.png';a.click();setTimeout(()=>URL.revokeObjectURL(out),1500);
+  info='顔のPNGを書き出した。';draw();
+ }catch(e){info='このブラウザでは画像を保存できなかった。';draw();}finally{URL.revokeObjectURL(source);}
+}
+board.addEventListener('keydown',e=>{
+ if(visible)return;const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+ if(d){e.preventDefault();const p=cursor??{x:360,y:276},m=e.shiftKey?30:9;setCursor(p.x+d[0]*m,p.y+d[1]*m);draw();}
+ else if(e.key==='Enter'){e.preventDefault();const p=cursor??{x:360,y:276};place(p.x,p.y);}
+ else if(/^[1-6]$/.test(e.key)){e.preventDefault();choose(Number(e.key)-1);}
+});
+for(let i=0;i<parts.length;i++)$('p'+i).onclick=()=>choose(i);
+$('guide').onclick=()=>{guide=!guide;info=guide?'うっすらお手本が見える。':'お手本を隠した。';draw();};
+$('ccw').onclick=()=>rotate(-15);$('cw').onclick=()=>rotate(15);$('undo').onclick=back;
+$('reveal').onclick=reveal;$('reset').onclick=()=>{contact=null;reset();};$('save').onclick=savePNG;
+reset();
+</script></body></html>

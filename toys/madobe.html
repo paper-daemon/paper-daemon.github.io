@@ -1,0 +1,114 @@
+<!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>窓ぎわ、午後4時</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4eadd;color:#322c32;font:15px/1.55 system-ui,sans-serif}main{max-width:960px;margin:auto;padding:clamp(14px,4.5vw,45px)}header{margin-bottom:14px}h1{margin:0;font:700 clamp(30px,7vw,68px)/1.1 Georgia,serif;letter-spacing:-.07em}p{margin:5px 0}small{color:#694e52}button{cursor:pointer;font:inherit;min-height:44px;border:1px solid #906d62;background:#fdf5e9;color:inherit;border-radius:8px;padding:5px 12px}button:focus-visible,summary:focus-visible{outline:3px solid #0b6359;outline-offset:3px}button[aria-pressed=true]{background:#6e3933;color:#fff}button:disabled{cursor:default;opacity:.55}.cab{padding:clamp(6px,1.8vw,17px);background:#40373c;border:1px solid #28252d;border-radius:28px 28px 10px 10px;box-shadow:0 12px 25px #3f2a302e}.window{position:relative;overflow:hidden;border-radius:22px 22px 5px 5px;background:#e2a596}.window svg{width:100%;display:block;height:auto}.flash{position:absolute;inset:0;background:#fff5d6;opacity:0;pointer-events:none;transition:opacity .16s ease-out}.flash.on{transition:none;opacity:.84}.stamp{display:flex;justify-content:space-between;gap:7px;align-items:center;color:#ffdbc4;margin:5px 6px -3px;font-size:.76rem;min-height:22px}.stamp span:first-child{font-weight:700}.actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:11px 0 15px}.hero{font-weight:700;background:#e6a04e;border-color:#a65d35;flex:1;min-width:132px}.album{border-top:1px solid #c5a89a;padding-top:11px}.album h2{font-size:1rem;margin:0}.photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(116px,100%),1fr));gap:9px}.photos article{padding:5px;background:#fff7ea;border:1px solid #d7bbae;border-radius:4px;display:flex;flex-direction:column;gap:4px}.photos img{width:100%;display:block;aspect-ratio:2.25;object-fit:cover;background:#bd937f}.photos button{min-height:34px;padding:3px;font-size:.77rem}.photos small{padding:0 3px}.options{padding-top:10px;font-size:.82rem}.options summary{cursor:pointer;width:max-content}.note{min-height:21px;font-size:.79rem;color:#56382d}@media(prefers-reduced-motion:reduce){.flash{display:none}}
+</style>
+<main><header><small>車窓カメラ</small><h1>窓ぎわ、午後4時</h1><p>電車に揺られながら、残したい景色でシャッターを。</p></header>
+<div class=cab><div class=window><svg id=scene viewBox="0 0 900 400" role=img aria-label="夕方の路面電車から見える景色" xmlns="http://www.w3.org/2000/svg"></svg><div id=flash class=flash></div></div><div class=stamp><span id=stop>坂の町</span><span id=trip></span></div></div>
+<div class=actions><button id=shoot class=hero>● シャッター</button><button id=play aria-pressed=false>発車</button><button id=step>少し進む</button><button id=reset>先頭に戻る</button></div>
+<section class=album><h2>撮った写真 <span id=count>0 / 6</span></h2><p id=note class=note aria-live=polite>写真は6枚まで。残したい1枚はPNGで保存できる。</p><div id=photos class=photos></div><details class=options><summary>キーボード操作</summary><p>操作ボタンにフォーカスしていないとき、Spaceで撮影、→で少し進む。各ボタンもTabで使えます。</p></details></section></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), scene=$('scene'), motion=matchMedia('(prefers-reduced-motion: reduce)');
+const names=['坂の町','河原の橋','夕方の海'], stops=[0,1000,2000], LAST=2960;
+const palettes=[['#6c444b','#f4b200','#d97763','#ffe5b9'],['#524961','#d8a98f','#8e6f81','#ffd2a3'],['#49546d','#f0bf90','#8c797b','#fad9a9']];
+let x=0,running=!motion.matches, last=null, shots=[],serial=0, flashTimer=0, renderedStop=-1;
+function n(i,a=0){return ((Math.imul(i+7+a*101,16807)%2147483647)%997)/997}
+const round=(x,y,w,h,c,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
+const line=(x,y,u,v,c,w=1)=>`<path d="M${x} ${y}L${u} ${v}" stroke="${c}" stroke-width="${w}"/>`;
+const ell=(x,y,w,h,c)=>`<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}" fill="${c}"/>`;
+function house(x,y,w,h,j){
+ const [ink,hot,rose,light]=palettes[j%3];
+ let s=round(x,y,w,h,light)+`<path d="M${x-7} ${y}l${w*.38} -25h${w*.62}l10 25z" fill="${ink}"/>`;
+ s+=round(x,y+h-22,w,22,rose);for(let i=14;i<w-12;i+=24)for(let k=14;k<h-25;k+=26)s+=round(x+i,y+k,11,13,(i+k+j)%4?ink:hot,1)+line(x+i+5,y+k,x+i+5,y+k+13,rose,.8);
+ return s;
+}
+function tree(x,y,r,j){let o=round(x-2,y,4,r+20,'#574249');for(let i=0;i<9;i++){const t=i*2.4;const rr=r*(.16+.14*n(i+j));o+=ell(x+Math.cos(t)*r*.58,y+Math.sin(t)*r*.54,rr*1.35,rr,j%2?'#665055':'#665d55')}return o}
+function middle(j){
+ let o='';
+ for(let i=0;i<8;i++)o+=ell(i*174,255+n(i+j,2)*16,110+n(i,j)*65,27+n(i,j)*31,['#b7837a','#b48086','#a8798b'][j]);
+ if(j===0){
+ for(let i=0;i<17;i++){const t=i*72-80,y=235-78*Math.sin(i*.24)+n(i,3)*12;o+=house(t,y,60+n(i,2)*18,84+n(i,1)*25,i);if(i%4===0)o+=tree(t-8,286,24,i)}
+ o+=line(10,308,1150,308,'#a0776d',4);
+ for(const i of [2,7,12]){const p=i*74;o+=`<path d="M${p} 280q20-15 46 0v8h-46z" fill="#bb4b4c"/>`+round(p+6,287,34,26,'#f9bb71')+round(p+12,289,21,12,'#fff1bc',1)}
+ } else if(j===1){
+ o+=`<path d="M0 272 C145 241 263 254 390 271S708 251 1200 264V400H0Z" fill="url(#river)"/>`;
+ for(let i=0;i<42;i++){const p=n(i,3)*1200,q=271+n(i,4)*118;o+=line(p,q,p+9+n(i,5)*47,q,i%5?'#e4ae99':'#f5d5a2',i%5?1:2)}
+ o+=line(35,229,1050,229,'#6d505d',5)+line(35,248,1050,248,'#6d505d',4);
+ for(let i=35;i<1050;i+=130){o+=`<path d="M${i} 248q65-119 130 0M${i} 232l130 17" stroke="#916978" stroke-width="5" fill="none"/>`+round(i-3,229,6,52,'#6d505d')}
+ o+=`<path d="M490 323l65 0-13 9h-40zM520 320v-42l32 42z" fill="#f9e2bf" stroke="#854e57" stroke-width="2"/>`;
+ }else{
+ o+=round(0,249,1220,160,'url(#sea)');
+ for(let i=0;i<62;i++){const p=n(i,11)*1200,q=250+n(i,12)*147;o+=line(p,q,p+5+n(i,14)*45,q,i%4?'#cab0ad':'#fce4be',1)}
+ o+=`<path d="M0 335q180-52 325-18t240 11l100 72H0Z" fill="#907578"/><path d="M600 310l11-94h15l14 94z" fill="#f5d4ae"/><path d="M604 231h29l3 21h-34z" fill="#a96365"/><path d="M607 216v-11h23v11zM602 205l16-12 16 12z" fill="#563e52"/>`;
+ o+=line(450,318,788,312,'#674956',4);
+ }
+ return o;
+}
+function fore(j){let o='';for(let i=0;i<6;i++){const p=142+i*257-n(i,j)*54;o+=line(p,392,p+6,34,'#64464b',5)+line(p+5,65,p+63,65,'#64464b',3);o+=ell(p+65,72,6,7,'#eeac73')}
+ return o+round(0,389,1710,11,'#604951')+line(3,386,1710,386,'#92716f',4);}
+const mid=[0,1,2].map(middle);
+const near=[0,1,2].map(fore);
+function render(t){
+ const j=Math.min(2,Math.floor(t/1000)), s=t-stops[j], p=s*.27, m=s*.31, f=s*.81;
+ const tunnel=Math.max(0,1-Math.min(Math.abs(t-1000),Math.abs(t-2000))/62);
+ const [sky,sun]=[['#efac90','#ffe8ad'],['#d599ac','#ffdeb0'],['#7e7b9a','#fce1ae']][j];
+ let birds='';for(let i=0;i<6;i++){let bx=(736+i*49-t*.12+900)%900, by=130+i*4+Math.sin(t/50+i)*11;birds+=`<path d="M${bx} ${by}q5-6 10 0 5-5 10 0" fill="none" stroke="#60434e" stroke-width="1.7"/>`}
+ return `<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="#ffcba5"/></linearGradient><linearGradient id="river" x2="0" y2="1"><stop stop-color="#c18389"/><stop offset="1" stop-color="#926e86"/></linearGradient><linearGradient id="sea" x2="0" y2="1"><stop stop-color="#c09aa6"/><stop offset="1" stop-color="#777d9a"/></linearGradient><linearGradient id="glass" x2="1" y2=".25"><stop stop-color="#fff1cc" stop-opacity=".25"/><stop offset=".21" stop-color="#fff1cc" stop-opacity="0"/><stop offset=".81" stop-color="#fff1cc" stop-opacity="0"/><stop offset="1" stop-color="#fff1cc" stop-opacity=".15"/></linearGradient><pattern id="dots" width="13" height="11" patternUnits="userSpaceOnUse"><path d="M2 1h1m6 6h1m0-4h1m-5 6h1" stroke="#563e40" stroke-opacity=".13" stroke-width=".8"/></pattern></defs>`
+ +round(0,0,900,400,'url(#sky)')+ell(698-p*.18,120+j*17,48,48,sun)
+ +`<path d="M0 262q190-145 351-76T745 170t410 90v140H0Z" fill="${['#cc8990','#ac7d9b','#96819b'][j]}"/>`
+ +`<g opacity=".49">${ell(149-p*.6,89,94,7,'#fbe0b7')}${ell(458-p*.4,126,123,6,'#ffd5b3')}${ell(726-p*.6,74,118,7,'#fad4bb')}</g>`
+ +birds+`<g transform="translate(${-m} 0)">${mid[j]}</g><g transform="translate(${-f} 0)">${near[j]}</g><path d="M0 14h900M0 46h900" stroke="#593e49" stroke-width="1.4" opacity=".65"/>`
+ +round(0,0,900,400,'url(#glass)')+round(0,0,900,400,'url(#dots)')+(tunnel>0?`<rect width="900" height="400" fill="#352735" opacity="${Math.min(1,tunnel*1.35)}"/>`:'');
+}
+function redraw(){
+ scene.innerHTML=render(x);
+ const j=Math.min(2,Math.floor(x/1000));if(j!==renderedStop){$('stop').textContent=names[j];renderedStop=j}
+ $('trip').textContent=x>=LAST?'終点・また最初から':`車窓 ${j+1} / 3`;
+}
+function ctrl(){ $('step').disabled=running||x>=LAST; $('play').textContent=running?'一時停止':x>=LAST?'もう一周':'発車'; $('play').setAttribute('aria-pressed',String(running));$('shoot').disabled=shots.length>=6;}
+function advance(t){
+ if(last!==null&&running&&x<LAST){x=Math.min(LAST,x+Math.min(40,t-last)*.070);redraw();if(x>=LAST){running=false;ctrl()}}
+ last=t;requestAnimationFrame(advance);
+}
+const uri=body=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="400" viewBox="0 0 900 400">'+body+'</svg>');
+function exportPhoto(p){
+ const image=new Image();
+ image.onload=()=>{
+  const c=document.createElement('canvas');c.width=1800;c.height=800;c.getContext('2d').drawImage(image,0,0,1800,800);
+  c.toBlob(blob=>{if(!blob){$('note').textContent='PNGを作れませんでした。';return}
+   const url=URL.createObjectURL(blob), a=document.createElement('a');a.href=url;a.download=`madobe-${p.id}.png`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+   $('note').textContent=`写真 ${p.id} をPNGに書き出しました。`;},'image/png');
+ };
+ image.onerror=()=>{$('note').textContent='PNGを作れませんでした。'};image.src=p.src;
+}
+function album(focusId){
+ const root=$('photos');root.replaceChildren();
+ for(const p of shots){
+  const card=document.createElement('article'), img=document.createElement('img'), title=document.createElement('small'), save=document.createElement('button'), del=document.createElement('button');
+  img.src=p.src;img.alt=p.name+'の車窓';title.textContent=`${String(p.id).padStart(2,'0')} · ${p.name}`;
+  save.textContent='PNG保存';save.onclick=()=>exportPhoto(p);save.setAttribute('aria-label',p.name+'の写真をPNG保存');
+  del.textContent='外す';del.onclick=()=>{shots=shots.filter(q=>q.id!==p.id);album('shoot');$('note').textContent='アルバムから1枚外しました。';};
+  del.setAttribute('aria-label',p.name+'の写真を外す');card.append(img,title,save,del);root.append(card);
+ }
+ $('count').textContent=shots.length+' / 6';ctrl();if(focusId)$(focusId).focus();
+}
+function shoot(){
+ if(shots.length>=6)return;
+ const name=names[Math.min(2,Math.floor(x/1000))];
+ shots.push({src:uri(render(x)),id:++serial,name});
+ album(shots.length===6?'play':null);$('note').textContent=name+'の景色を撮影。';
+ if(!motion.matches){clearTimeout(flashTimer);$('flash').classList.add('on');flashTimer=setTimeout(()=>$('flash').classList.remove('on'),67)}
+}
+function roll(){if(x>=LAST)x=0;running=!running;last=null;redraw();ctrl();}
+function jog(){if(running||x>=LAST)return;x=Math.min(LAST,x+118);redraw();ctrl()}
+$('shoot').onclick=shoot;$('play').onclick=roll;$('step').onclick=jog;
+$('reset').onclick=()=>{x=0;running=false;last=null;redraw();ctrl();$('note').textContent='先頭に戻りました。撮った写真はそのまま。';};
+document.addEventListener('keydown',e=>{
+ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('button,a,summary,input,textarea,select'))return;
+ if(e.code==='Space'){e.preventDefault();shoot()}
+ if(e.key==='ArrowRight'&&!running){e.preventDefault();jog()}
+});
+motion.addEventListener?.('change',()=>{if(motion.matches){running=false;ctrl()}});
+redraw();ctrl();requestAnimationFrame(advance);
+</script></html>

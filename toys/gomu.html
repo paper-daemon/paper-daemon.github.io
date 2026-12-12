@@ -1,0 +1,138 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>らくがきゴム</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6e9dd;color:#292122;font:16px/1.5 system-ui,sans-serif}main{max-width:870px;margin:auto;padding:clamp(14px,4vw,39px) clamp(10px,3vw,30px) 28px}h1{font:900 clamp(35px,8.2vw,76px)/.99 system-ui,sans-serif;letter-spacing:-.085em;margin:0 0 12px}header span{display:inline-block;background:#fced75;color:#292122;border:2px solid;border-radius:30px;padding:3px 14px;transform:rotate(-4deg);font-weight:800;margin:0 0 17px}p{margin:.5rem 0}header p{font-size:clamp(14px,2.8vw,18px);font-weight:650}svg{width:100%;display:block;height:auto;margin:12px 0 0;touch-action:none;user-select:none;cursor:crosshair;border:2px solid #292122;border-radius:19px;background:#fff7f0;box-shadow:4px 6px #292122}svg.drag{cursor:grabbing}.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}button{min-height:44px;min-width:44px;border:2px solid #292122;border-radius:23px;background:#fff9f2;color:#292122;font:750 14px system-ui;padding:7px 12px;cursor:pointer}button:active{transform:translateY(2px)}button:focus-visible,svg:focus-visible{outline:3px solid #3156ed;outline-offset:3px}button[aria-pressed=true]{box-shadow:inset 0 0 0 2px white,0 3px #292122}button[data-color]{padding:2px 10px}button:disabled{opacity:.43;cursor:default}.spring{background:#fced75}.muted{color:#554248;font-size:13px}
+</style></head><body><main><header><span>描いて、のばして、びよん。</span><h1>らくがきゴム</h1><p>空いてるところに線を描こう。描いた線をつかんで離すと、ゴムみたいに跳ねる。</p></header>
+<svg id="paper" viewBox="0 0 780 505" tabindex="0" aria-label="らくがき用紙。線をドラッグして伸ばせます。矢印キーで用紙をゆらせます。" xmlns="http://www.w3.org/2000/svg">
+<defs><pattern id="dot" width="25" height="25" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.12" fill="#ba8b91" opacity=".40"/></pattern></defs>
+<rect width="780" height="505" fill="#fff7f0"/><path d="M22 438V23h736v415" fill="none" stroke="#ae847b" stroke-dasharray="3 9" opacity=".57"/><rect x="22" y="23" width="736" height="415" fill="url(#dot)"/>
+<path d="M0 444H780V505H0Z" fill="#f7ceb3"/><path d="M0 444H780" stroke="#292122" stroke-width="2"/>
+<g stroke="#ad7767"><path d="M25 445v8"/><path d="M50 445v8"/><path d="M75 445v8"/><path d="M100 445v14"/><path d="M125 445v8"/><path d="M150 445v8"/><path d="M175 445v8"/><path d="M200 445v14"/><path d="M225 445v8"/><path d="M250 445v8"/><path d="M275 445v8"/><path d="M300 445v14"/><path d="M325 445v8"/><path d="M350 445v8"/><path d="M375 445v8"/><path d="M400 445v14"/><path d="M425 445v8"/><path d="M450 445v8"/><path d="M475 445v8"/><path d="M500 445v14"/><path d="M525 445v8"/><path d="M550 445v8"/><path d="M575 445v8"/><path d="M600 445v14"/><path d="M625 445v8"/><path d="M650 445v8"/><path d="M675 445v8"/><path d="M700 445v14"/><path d="M725 445v8"/><path d="M750 445v8"/><path d="M775 445v8"/></g>
+<g fill="#572e32" font-size="13" letter-spacing="2" font-family="system-ui,sans-serif"><text x="26" y="487">RUBBER DESK</text><text x="754" y="487" text-anchor="end">NO SCORE · JUST STRETCH</text></g>
+<g id="strokes"></g><g id="hand"></g>
+</svg><div class="controls" aria-label="おもちゃの操作">
+<button data-color="0" id="c0" style="background:#ff9abb" aria-label="ピンク">桃</button><button data-color="1" id="c1" style="background:#a8bbff" aria-label="ブルー">青</button><button data-color="2" id="c2" style="background:#a3e2b0" aria-label="グリーン">緑</button><button id="grabMode" aria-pressed="false">つかむ専用</button><button id="sample">見本を足す</button><button id="shake" class="spring">ゆらす</button><button id="undo">最後の線を消す</button><button id="clear">まっさらに</button><button id="motion">動き控えめ</button>
+</div><p id="status" class="muted" role="status" aria-live="polite">「見本を足す」「ゆらす」だけでも遊べるよ。</p></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),paper=$('paper'),svgLines=$('strokes'),hand=$('hand');
+const colors=[['#f45d91','#a42d56','#ffd3df'],['#6385fa','#3440a4','#c0d8ff'],['#52b777','#256841','#d0f7b1']];
+const maxLines=12,maxNodes=125,step=1/90;let lines=[],color=0,grab=null,draft=null,t0=0,acc=0,raf=null,age=0,live=false,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,sampleCount=0,grabOnly=false;
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));const dist=(u,v)=>Math.hypot(u.x-v.x,u.y-v.y);const node=(x,y)=>({x,y,px:x,py:y});
+function add(points,c=color){
+ if(lines.length===maxLines||points.length<2)return false;
+ const p=points.map(({x,y})=>node(x,y)), links=[];
+ for(let i=1;i<p.length;i++){
+  links.push([i-1,i,dist(p[i-1],p[i]),1]);
+  if(i>1)links.push([i-2,i,dist(p[i-2],p[i]),.19]);
+  if(i>4)links.push([i-5,i,dist(p[i-5],p[i]),.055]);
+ }
+ lines.push({p,links,c});return true;
+}
+function sample(k,initial=false){
+ const pt=[];let dx=initial?0:((k%3)-1)*46,dy=initial?0:32+12*(k%3);
+ for(let i=0;i<=42;i++){const a=i/42;
+  if(k%2===0)pt.push({x:115+dx+a*310,y:155+dy+56*Math.sin(a*10.8)-13*Math.sin(a*19.3)});
+  else {const th=a*Math.PI*3.25,r=85*(1-.76*a);pt.push({x:557+dx+r*Math.cos(th),y:241+dy+r*Math.sin(th)*.79});}
+ }
+ return add(pt,initial?k:color);
+}
+function curve(points){
+ if(!points.length)return '';let s='M'+points[0].x.toFixed(1)+' '+points[0].y.toFixed(1);
+ if(points.length===1)return s+'l.1 0';
+ for(let i=1;i<points.length-1;i++){const p=points[i],n=points[i+1];s+='Q'+p.x.toFixed(1)+' '+p.y.toFixed(1)+' '+((p.x+n.x)/2).toFixed(1)+' '+((p.y+n.y)/2).toFixed(1);}
+ const p=points.at(-1);return s+'L'+p.x.toFixed(1)+' '+p.y.toFixed(1);
+}
+function ink(l){
+ const d=curve(l.p),[c,out,hi]=colors[l.c];
+ return '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'" stroke="#67434c" opacity=".22" stroke-width="17" transform="translate(1 5)"/><path d="'+d+'" stroke="'+out+'" stroke-width="15"/><path d="'+d+'" stroke="'+c+'" stroke-width="11"/><path d="'+d+'" stroke="'+hi+'" stroke-width="2" opacity=".63" transform="translate(0 -2)"/></g>';
+}
+function paint(){
+ svgLines.innerHTML=lines.map(ink).join('')+(draft?ink({p:draft.p,c:color}):'');
+ hand.innerHTML=grab?'<circle cx="'+grab.x+'" cy="'+grab.y+'" r="20" fill="none" stroke="#38212d" stroke-width="2" stroke-dasharray="3 6" opacity=".6"/>':'';
+ $('undo').disabled=lines.length===0;$('clear').disabled=lines.length===0;
+}
+function wake(){
+ live=true;age=0;if(raf===null&&!document.hidden)raf=requestAnimationFrame(frame);
+}
+function physics(){
+ let max=0;
+ for(const l of lines){
+  const pinned=grab?.l===l?grab.i:-1;
+  for(let i=0;i<l.p.length;i++){
+   const p=l.p[i];
+   if(i===pinned){p.x+=(grab.x-p.x)*.64;p.y+=(grab.y-p.y)*.64;p.px=p.x;p.py=p.y;continue;}
+   const vx=clamp((p.x-p.px)*.965,-18,18),vy=clamp((p.y-p.py)*.965,-18,18);
+   p.px=p.x;p.py=p.y;p.x+=vx;p.y+=vy+(reduced?.13:.23);
+   if(p.y>434){p.y=434;p.py=p.y+vy*.38;p.px=p.x-vx*.58;}
+   if(p.y<30){p.y=30;p.py=p.y+vy*.3;}
+   if(p.x<31||p.x>749){p.x=clamp(p.x,31,749);p.px=p.x+vx*.35;}
+   max=Math.max(max,Math.abs(vx),Math.abs(vy));
+  }
+  for(let pass=0;pass<5;pass++){
+   for(const [i,j,len,str] of l.links){
+    const a=l.p[i],b=l.p[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.00001;
+    const t=(d-len)/d*str*(d>len*1.55?1:.78),A=i===pinned?0:1,B=j===pinned?0:1;
+    if(A+B){a.x+=dx*t*A/(A+B);a.y+=dy*t*A/(A+B);b.x-=dx*t*B/(A+B);b.y-=dy*t*B/(A+B);}
+   }
+   for(const p of l.p){p.x=clamp(p.x,31,749);p.y=clamp(p.y,30,434);}
+  }
+ }
+ return max;
+}
+function frame(t){
+ raf=null;if(document.hidden){t0=0;acc=0;return;}
+ acc+=t0?Math.min(.045,(t-t0)/1000):step;t0=t;let m=0;
+ while(acc>=step){acc-=step;m=Math.max(m,physics());}
+ paint();age++;
+ if(grab||age<35||m>.65&&age<550){raf=requestAnimationFrame(frame);}else{live=false;t0=0;acc=0;}
+}
+function pos(e){
+ const b=paper.getBoundingClientRect();return {x:clamp((e.clientX-b.left)/b.width*780,31,749),y:clamp((e.clientY-b.top)/b.height*505,30,434)};
+}
+function nearest(p,radius=19){
+ let b=null,best=radius;for(const l of lines)for(let i=0;i<l.p.length;i++){const d=dist(l.p[i],p);if(d<best){best=d;b={l,i};}}return b;
+}
+function extend(p){
+ if(!draft)return; const a=draft.p.at(-1), d=dist(a,p);if(d<6)return;const n=Math.ceil(d/8);
+ for(let i=1;i<=n&&draft.p.length<maxNodes;i++){const s=i/n;draft.p.push({x:a.x+(p.x-a.x)*s,y:a.y+(p.y-a.y)*s});}
+}
+paper.addEventListener('pointerdown',e=>{
+ if(e.button!==0||grab||draft)return;const p=pos(e),n=nearest(p,grabOnly?clamp(32*780/paper.getBoundingClientRect().width,44,90):19);
+ if(n){const picked=n.l.p[n.i];grab={...n,x:picked.x,y:picked.y,offsetX:picked.x-p.x,offsetY:picked.y-p.y,id:e.pointerId};paper.classList.add('drag');wake();}
+ else if(grabOnly){$('status').textContent='線の近くを押して、そのまま引いてね。つかむ専用では線は増えないよ。';return;}
+ else if(lines.length<maxLines){draft={id:e.pointerId,p:[p]};paint();}
+ else{$('status').textContent='線がいっぱい。どれか消してまた描けるよ。';return;}
+ e.preventDefault();paper.setPointerCapture(e.pointerId);
+});
+paper.addEventListener('pointermove',e=>{
+ if(grab?.id===e.pointerId){const p=pos(e);grab.x=clamp(p.x+grab.offsetX,31,749);grab.y=clamp(p.y+grab.offsetY,30,434);wake();}
+ else if(draft?.id===e.pointerId){extend(pos(e));paint();}
+});
+function end(e,cancel){
+ if(grab?.id===e.pointerId){grab=null;paper.classList.remove('drag');wake();}
+ else if(draft?.id===e.pointerId){
+  if(!cancel)extend(pos(e));const p=draft.p;draft=null;
+  if(!cancel&&add(p)){$('status').textContent='描いた線もつかめるよ。';if(!reduced)wake();}
+  paint();
+ }
+}
+paper.addEventListener('pointerup',e=>end(e,false));paper.addEventListener('pointercancel',e=>end(e,true));paper.addEventListener('lostpointercapture',e=>end(e,true));
+function shake(dx=0,dy=-13){
+ if(!lines.length)return;for(const l of lines)for(let i=0;i<l.p.length;i++){const p=l.p[i];p.px=p.x-dx-Math.sin(i*.5)*2.8;p.py=p.y-dy*(.8+.2*Math.sin(i*.44));}
+ wake();
+}
+paper.addEventListener('keydown',e=>{const k={ArrowLeft:[-9,-5],ArrowRight:[9,-5],ArrowUp:[0,-15],ArrowDown:[0,4]}[e.key];if(k){e.preventDefault();shake(...k);}});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){if(raf!==null)cancelAnimationFrame(raf);raf=null;t0=0;acc=0;}
+ else if(live&&raf===null)raf=requestAnimationFrame(frame);
+});
+colors.forEach((_,i)=>$('c'+i).onclick=()=>{color=i;swatches();});
+function swatches(){colors.forEach((_,i)=>$('c'+i).setAttribute('aria-pressed',String(i===color)));}
+$('grabMode').onclick=()=>{grabOnly=!grabOnly;$('grabMode').setAttribute('aria-pressed',String(grabOnly));$('status').textContent=grabOnly?'つかむ専用：線から少し外れても引ける。':'描く＋つかむ：空いている場所を押すと新しい線。';};
+$('sample').onclick=()=>{if(sample(sampleCount++)){$('status').textContent='見本を追加。つかむか、ゆらしてみて。';paint();}else $('status').textContent='線がいっぱい。最後の線を消して追加できるよ。';};
+$('shake').onclick=()=>shake(3,-16);
+$('undo').onclick=()=>{lines.pop();grab=null;draft=null;paper.classList.remove('drag');paint();};
+$('clear').onclick=()=>{lines=[];grab=null;draft=null;paper.classList.remove('drag');paint();$('status').textContent='空の紙になったよ。好きな線をどうぞ。';};
+$('motion').onclick=()=>{reduced=!reduced;$('motion').setAttribute('aria-pressed',String(reduced));};
+$('motion').setAttribute('aria-pressed',String(reduced));swatches();sample(0,true);sample(1,true);paint();
+</script></body></html>

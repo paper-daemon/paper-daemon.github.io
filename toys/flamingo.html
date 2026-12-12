@@ -1,0 +1,108 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>フラミンゴ、右、左。</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff1e9;color:#402944;font:15px/1.55 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:clamp(10px,3vw,32px)}header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}h1{margin:.13em 0;font:900 clamp(25px,7.1vw,59px)/1.08 system-ui;letter-spacing:-.08em}.tag{font-weight:750;background:#e9dafa;border:2px solid #5f3c66;border-radius:50px;padding:2px 10px;display:inline-block}.stage{background:#f8d9d3;border:2px solid #503b63;border-radius:19px;overflow:hidden;box-shadow:4px 5px #503b63}svg{display:block;box-sizing:border-box;width:100%;height:auto}.drive{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:15px 0 8px}.extra{display:flex;gap:7px;flex-wrap:wrap}button{min-height:42px;min-width:44px;font:800 14px system-ui;background:#fffaf4;color:#402944;border:2px solid #503b63;border-radius:9px;padding:5px 11px;cursor:pointer}button:focus-visible{outline:3px solid #225bab;outline-offset:2px}.drive button{font-size:17px;min-height:57px;touch-action:none;user-select:none}#l{background:#ffc0bb}#r{background:#ffd58f}#l.on,#r.on{background:#503b63;color:white}#status{font-weight:750;min-height:2.3em;margin:.55em 0}.sub{font-size:13px;color:#5a4561}button[aria-pressed=true]{background:#503b63;color:white}
+</style></head>
+<body><main><header><span class="tag">二本脚なのにむずかしい</span><h1>フラミンゴ、右、左。</h1></header><p>足ボタンを押すと、その足が前に伸びる。離すとそこに着地。水たまりをまたいで旗へ。</p>
+<div class="stage"><svg id="stage" viewBox="0 0 840 405" xmlns="http://www.w3.org/2000/svg" aria-label="ピンクのフラミンゴ。色の違う左右の足で水たまりを越えます。">
+<defs>
+<linearGradient id="sky" x2="10%" y2="100%"><stop stop-color="#ffd9ce"/><stop offset="1" stop-color="#fff0cd"/></linearGradient>
+<linearGradient id="feather" x2="20%" y2="100%"><stop stop-color="#fac0bb"/><stop offset="1" stop-color="#ed847e"/></linearGradient>
+<linearGradient id="splash" x2="10%" y2="100%"><stop stop-color="#accbe7"/><stop offset="1" stop-color="#7ba2bd"/></linearGradient>
+</defs><rect width="840" height="405" fill="url(#sky)"/>
+<circle cx="684" cy="84" r="47" fill="#fff4bd" opacity=".9"/>
+<path d="M0 244Q74 201 143 240T290 234T419 241T574 226T706 236T840 218V350H0Z" fill="#ccb0c9"/>
+<path d="M0 280Q85 250 171 274T328 261T515 267T706 254T840 269V350H0Z" fill="#e0c8d4"/>
+<path d="M0 320H840V405H0z" fill="#ecd0ba"/><path d="M0 320H840" stroke="#9f7a86" stroke-width="2"/>
+<g fill="#aa7c79" opacity=".36"><circle cx="78" cy="347" r="2"/><circle cx="151" cy="370" r="2"/><circle cx="302" cy="348" r="3"/><circle cx="368" cy="363" r="2"/><circle cx="470" cy="373" r="2"/><circle cx="524" cy="347" r="2"/><circle cx="676" cy="360" r="3"/><circle cx="789" cy="347" r="3"/></g>
+<g transform="translate(759 222)"><path d="M0 98V0h44L31 15l13 14H0" fill="#ffe782" stroke="#674762" stroke-width="2.4" stroke-linejoin="round"/><circle cx="15" cy="14" r="5" fill="#f29582"/></g>
+<g id="ground-layer"></g><g id="bird"></g>
+</svg></div>
+<div class="drive"><button id="l" aria-label="左足。長押しして前へ伸ばす">左足 ［A］</button><button id="r" aria-label="右足。長押しして前へ伸ばす">右足 ［D］</button></div>
+<div class="extra"><button id="shortL">左を小さく一歩</button><button id="shortR">右を小さく一歩</button><button id="slow">ゆっくり</button><button id="reset">最初から</button></div>
+<p id="status" role="status" aria-live="polite"></p><p class="sub">キーボードもA・Dを押して、離す。足もとの丸が今の着地点。水たまりに入っても足を引っ込めるだけ。</p>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),floor=320;
+const pools=[[225,276],[385,430],[541,602]], begin=[92,125], limit=99, goal=752;
+const col=['#d96983','#b3793f'],toe=['#f1899c','#f9be68'];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+let feet=begin.slice(),air=null,afr=null,wet=0,wx=0,won=false,slow=reduce,info='';
+const water=x=>pools.some(([a,b])=>x>=a-4&&x<=b+4);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function extendAt(t){
+ if(!air)return 0;
+ return Math.min(Math.max(feet[air.i]+11,feet[1-air.i]+limit),feet[air.i]+12+Math.max(0,t-air.t)*(slow?.057:.106),799);
+}
+function update(now){
+ if(!air)return;
+ air.x=extendAt(now);
+ const length=air.x-feet[air.i],f=clamp(length/Math.max(22,feet[1-air.i]+limit-feet[air.i]),0,1);
+ air.y=floor-(13+Math.sin(f*Math.PI*.88)*31);
+}
+function leg(p,q,i){
+ const length=76, d=Math.min(length*2-1e-5,dist(p,q)), mid={x:(p.x+q.x)/2,y:(p.y+q.y)/2}, offset=Math.sqrt(Math.max(0,length*length-d*d/4));
+ const k={x:mid.x-(q.y-p.y)/(d||1)*offset*.91,y:mid.y+(q.x-p.x)/(d||1)*offset*.91};
+ const path='M'+p.x.toFixed(1)+' '+p.y.toFixed(1)+'L'+k.x.toFixed(1)+' '+k.y.toFixed(1)+'L'+q.x.toFixed(1)+' '+q.y.toFixed(1);
+ return '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'" stroke="#5e3c59" stroke-width="8"/><path d="'+path+'" stroke="'+col[i]+'" stroke-width="4.5"/><circle cx="'+k.x+'" cy="'+k.y+'" r="4.4" fill="'+toe[i]+'" stroke="'+col[i]+'"/><path d="M'+q.x+' '+q.y+'q9 1 18 0" stroke="'+col[i]+'" stroke-width="6"/><path d="M'+(q.x+6)+' '+(q.y-1)+'l10-3" stroke="'+toe[i]+'" stroke-width="3"/></g>';
+}
+function draw(){
+ let ground=pools.map(([a,b])=>'<ellipse cx="'+((a+b)/2)+'" cy="326" rx="'+((b-a)/2)+'" ry="8" fill="url(#splash)" stroke="#658aa4" stroke-width="1.7"/><path d="M'+(a+8)+' 326q15-7 31-2" fill="none" stroke="#d6f1fb" opacity=".75"/>').join('');
+ if(air)ground+='<ellipse cx="'+air.x+'" cy="321" rx="9" ry="4" fill="none" stroke="'+(water(air.x)?'#285c8e':'#86455c')+'" stroke-width="2" stroke-dasharray="3 2"/>';
+ if(wet&&!reduce){const f=1-wet/.32;ground+='<ellipse cx="'+wx+'" cy="325" rx="'+(9+f*23)+'" ry="'+(3+f*7)+'" fill="none" stroke="#edfaff" stroke-width="2.3" opacity="'+(1-f)+'"/>';}
+ $('ground-layer').innerHTML=ground;
+ const left=air?.i===0?{x:air.x,y:air.y}:{x:feet[0],y:floor},right=air?.i===1?{x:air.x,y:air.y}:{x:feet[1],y:floor};
+ const support=air?feet[1-air.i]:(feet[0]+feet[1])/2;
+ const X=support*.61+((left.x+right.x)/2)*.39,Y=184+Math.min(15,Math.abs(left.x-right.x)*.13);
+ const angle=air?clamp((air.x-support)*.15,-7,13):0;
+ const shadow='<ellipse cx="'+X+'" cy="334" rx="53" ry="7" fill="#665074" opacity=".16"/>';
+ const torso='<g transform="translate('+X.toFixed(1)+' '+Y.toFixed(1)+') rotate('+angle.toFixed(1)+')"><path d="M4-11C24-25 42-31 39-53 36-77 27-87 38-104 47-121 72-116 74-98" fill="none" stroke="#764359" stroke-width="24" stroke-linecap="round"/><path d="M4-11C24-25 42-31 39-53 36-77 27-87 38-104 47-121 72-116 74-98" fill="none" stroke="#f19494" stroke-width="19" stroke-linecap="round"/><path d="M-59-9q10 6 25 2L-41-24q22 5 33 1 38-9 52 8 13 21-14 34-39 16-65-2z" fill="url(#feather)" stroke="#764359" stroke-width="2.6"/><path d="M-31-5Q-4-20 26-11 28 3 11 10q-22 10-42-15z" fill="#f6a6a5" stroke="#cb6f7c" stroke-width="1.7"/><path d="M-24-5q20 6 32 0m-17 9q10 3 20 0" fill="none" stroke="#d27885" stroke-width="1.7" stroke-linecap="round"/><ellipse cx="64" cy="-107" rx="16" ry="13" fill="#f6aaa3" stroke="#764359" stroke-width="2.5"/><path d="M76-110q17 1 21 10t-3 22q-4-10-16-14z" fill="#ffe5bd" stroke="#764359" stroke-width="2.2"/><path d="M90-104q8 7 7 13l-3 13q-3-8-8-12z" fill="#493644"/><circle cx="66" cy="-110" r="3.2" fill="#362731"/><path d="M57-115q5-4 10-3" stroke="#fff1d7" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>';
+ $('bird').innerHTML=shadow+leg({x:X+9,y:Y+13},right,1)+leg({x:X-8,y:Y+14},left,0)+torso;
+ $('l').className=air?.i===0?'on':'';$('r').className=air?.i===1?'on':'';
+}
+function status(){$('status').textContent=info;$('slow').setAttribute('aria-pressed',String(slow));}
+function schedule(){if(afr===null&&!document.hidden)afr=requestAnimationFrame(frame);}
+let last=0;
+function frame(now){
+ afr=null;if(document.hidden){last=0;return;}
+ if(wet>0)wet=Math.max(0,wet-(last?Math.min(.05,(now-last)/1000):.016));
+ last=now;update(now);draw();
+ if(air||wet)schedule();else last=0;
+}
+function hold(i,source,t=performance.now()){
+ if(won||air)return false;
+ if(feet[i]-feet[1-i]>28){info='そっちは前の足。後ろの足を持ち上げよう。';status();return false;}
+ air={i,source,t,x:feet[i],y:floor-9};info='離すと、丸のところに着地。';update(t);status();draw();schedule();return true;
+}
+function release(source,cancel=false,t=performance.now()){
+ if(!air||air.source!==source)return false;
+ update(t);const next=air;air=null;
+ if(cancel){info='足を戻した。';status();draw();return false;}
+ if(water(next.x)){wx=next.x;wet=.32;info='ぴちゃ。足を戻した。もう少し手前か、向こう側へ。';schedule();}
+ else{feet[next.i]=next.x;won=Math.min(...feet)>=goal;
+  info=won?'両足が旗まで着いた。よく歩けました！':Math.abs(feet[0]-feet[1])>77?'大股！ 次は後ろの足を。':'着地。左右の足を代わりばんこに。';}
+ status();draw();return true;
+}
+function small(i,source){
+ if(hold(i,source,0))release(source,false,slow?570:300);
+}
+for(const [i,id] of ['l','r'].entries()){
+ const b=$(id);
+ b.addEventListener('pointerdown',e=>{if(e.button===0&&hold(i,e.pointerId)){e.preventDefault();b.setPointerCapture(e.pointerId);}});
+ b.addEventListener('pointerup',e=>release(e.pointerId));
+ b.addEventListener('pointercancel',e=>release(e.pointerId,true));
+ b.addEventListener('lostpointercapture',e=>release(e.pointerId,true));
+ b.onclick=e=>{if(e.detail===0)small(i,'focus-'+id);};
+}
+const keymap={KeyA:0,KeyD:1,ArrowLeft:0,ArrowRight:1};
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||!(e.code in keymap))return;e.preventDefault();if(!e.repeat)hold(keymap[e.code],e.code);});
+document.addEventListener('keyup',e=>{if(e.code in keymap){e.preventDefault();release(e.code);}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){
+ if(air)release(air.source,true);if(afr!==null)cancelAnimationFrame(afr);afr=null;last=0;
+ }else if(wet)schedule();});
+window.addEventListener('blur',()=>{if(air)release(air.source,true);});
+$('shortL').onclick=()=>small(0,'smallL');$('shortR').onclick=()=>small(1,'smallR');
+$('slow').onclick=()=>{if(air)return;slow=!slow;info=slow?'ゆっくり：足が前に伸びる速さを落とした。':'いつもの速さ。';status();};
+function reset(){if(afr!==null)cancelAnimationFrame(afr);afr=null;last=wet=0;air=null;won=false;feet=begin.slice();info='最初は後ろの左足から。押して、伸びたら離す。';draw();status();}
+$('reset').onclick=reset;reset();
+</script></body></html>

@@ -1,0 +1,76 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ふたり乗りのエレベーター</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f0d4;color:#262e36;font:15px/1.55 system-ui,sans-serif}main{max-width:910px;margin:auto;padding:clamp(11px,3vw,32px)}h1{font:900 clamp(24px,6.4vw,57px)/1.06 system-ui;letter-spacing:-.065em;margin:.1em 0}.pill{display:inline-block;border:2px solid #283132;border-radius:5px;background:#ffe193;padding:2px 8px;font-weight:800}header p{margin:.5em 0}button{font:750 14px system-ui;min-height:42px;min-width:42px;border:2px solid #27303a;background:#fffbec;color:#27303a;border-radius:9px;padding:6px 10px;cursor:pointer}button:focus-visible{outline:3px solid #235fab;outline-offset:2px}button:disabled{opacity:.5;cursor:default}button[aria-pressed=true]{background:#27303a;color:#fff9ea}.strip,.ops,.num{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0}.pill.info{margin-left:auto;background:#b4ddd1}.canvas{border:2px solid #27303a;border-radius:13px;overflow:hidden;box-shadow:4px 5px #27303a;background:#f6d9b0}svg{width:100%;display:block;height:auto;touch-action:manipulation}.floor{cursor:pointer}.num button{background:#a9d8cc}.num button.current{background:#fece65}.status{min-height:2.7em;font-weight:700;color:#27303a}.help{font-size:13px;color:#39454b;margin:3px 0}.line{font-size:13px}.busy{color:#87402d}@media(max-width:470px){.num{gap:4px}.num button{min-width:37px;min-height:42px}.pill.info{margin-left:0}.strip{gap:5px}}
+</style></head><body><main><header><span class="pill">定員 2 名</span><h1>ふたり乗りのエレベーター</h1><p>階を選んで、呼んでいる人を迎えに。着いた階で自動で乗り降りするよ。</p></header>
+<div class="strip"><button id="day0">朝の便</button><button id="day1">夕方の便</button><span class="pill info" id="dash"></span></div>
+<div class="canvas"><svg id="map" viewBox="0 0 744 532" xmlns="http://www.w3.org/2000/svg" aria-label="マンション6階分の断面。各階を押すとエレベーターがそこへ移動します。"><defs>
+<pattern id="brick" width="27" height="14" patternUnits="userSpaceOnUse"><path d="M0 .5h27m0 7H0m7-7v7m15 0v7" stroke="#a16f5e" opacity=".28"/></pattern>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8l8-8" stroke="#9bada6" opacity=".36"/></pattern>
+</defs><rect width="744" height="532" fill="#f9e2bc"/><g id="scene"></g></svg></div>
+<div class="num" id="nums" aria-label="行き先の階"><button id="f1">1階</button><button id="f2">2階</button><button id="f3">3階</button><button id="f4">4階</button><button id="f5">5階</button><button id="f6">6階</button></div>
+<div class="ops"><button id="wait">1拍待つ</button><button id="undo">一手戻す</button><button id="reset">最初から</button></div>
+<p id="report" role="status" aria-live="polite" class="status"></p><p class="help">丸い数字はその人の行き先。色の帯は待てる残り時間。1階移動するたびに1拍。キーボードの1〜6でも行き先を選べる。</p></main>
+<script>
+'use strict';
+const patterns=[
+ [{name:'コウ',home:1,dest:5,when:0,slack:9},{name:'ナナ',home:3,dest:6,when:0,slack:8},{name:'ヒナ',home:6,dest:2,when:2,slack:13},{name:'ソラ',home:5,dest:1,when:6,slack:14},{name:'モモ',home:2,dest:4,when:8,slack:16},{name:'リク',home:4,dest:1,when:13,slack:17}],
+ [{name:'ナナ',home:6,dest:1,when:0,slack:9},{name:'ヒナ',home:2,dest:5,when:0,slack:10},{name:'ユウ',home:5,dest:3,when:1,slack:12},{name:'リン',home:1,dest:6,when:3,slack:18},{name:'モモ',home:3,dest:4,when:6,slack:13},{name:'ケイ',home:4,dest:2,when:11,slack:14},{name:'ポチ',home:6,dest:2,when:15,slack:17}]
+];
+const palette=['#d66c5c','#567da6','#478b7a','#bc7ca4','#d7973d','#735e9b','#698344'];
+const $=id=>document.getElementById(id);const max=42;
+let shift=0,g,history=[],info=''; const y=f=>94+(6-f)*69;const copy=s=>({time:s.time,f:s.f,p:s.p.slice()});
+function initial(d){return {time:0,f:d===0?1:4,p:patterns[d].map(()=>0)};}
+const isDone=s=>s.p.every(p=>p===2||p===3)||s.time>=max;
+function advance(d,s,target){
+ let a=copy(s), b=patterns[d], notes=[];
+ const timeDelta=Math.max(1,Math.abs(target-a.f)); if(a.time+timeDelta>max&&target!==a.f){a.f+=Math.sign(target-a.f)*(max-a.time);}else a.f=target;
+ a.time=Math.min(max,a.time+timeDelta);
+ for(let i=0;i<b.length;i++){
+  if(a.p[i]===1&&b[i].dest===a.f){a.p[i]=2;notes.push(b[i].name+'が降りた');}
+  if(a.p[i]===0&&a.time>b[i].when+b[i].slack){a.p[i]=3;notes.push(b[i].name+'は待ちきれなかった');}
+ }
+ let onboard=a.p.filter(x=>x===1).length;
+ for(let i=0;i<b.length;i++)if(onboard<2&&a.p[i]===0&&b[i].when<=a.time&&b[i].home===a.f){a.p[i]=1;onboard++;notes.push(b[i].name+'が乗った');}
+ return {a,notes};
+}
+function turn(target){
+ if(isDone(g))return false;
+ history.push(copy(g));const {a,notes}=advance(shift,g,target);g=a;
+ const d=g.p.filter(p=>p===2).length;
+ info=isDone(g)?(d===g.p.length?'全員を送り届けた。おつかれさま！':'本日の運転はここまで。'+d+'人を届けた。'):(notes.length?notes.join('。')+'。':g.f+'階。いまは乗り降りなし。');
+ paint();return true;
+}
+function reset(d=shift){shift=d;g=initial(d);history=[];info='いま'+g.f+'階。最初の行き先を選ぼう。';paint();}
+function person(i,x,y,boarded){
+ const b=patterns[shift][i],hair=['#503b35','#232835','#743b2c','#514057','#6d4439','#342f34','#584f3f'][i];
+ const rem=Math.max(0,b.when+b.slack-g.time),bar=boarded?'':'<rect x="-24" y="21" width="48" height="5" rx="2.5" fill="#e6c2ae"/><rect x="-24" y="21" width="'+(48*rem/b.slack)+'" height="5" rx="2.5" fill="'+(rem<=4?'#bd493b':'#4f8b77')+'"/>';
+ return '<g transform="translate('+x+' '+y+')" pointer-events="none"><path d="M-10 17v-8q2-6 10-6t10 6v8z" fill="'+palette[i]+'" stroke="#313a3e"/><circle cx="0" cy="-2" r="8" fill="#ffd5b2" stroke="#4d3a36"/><path d="M-8-2a8 8 0 0116 0L4-5l-4 3-3-3z" fill="'+hair+'"/><path d="M-2 0h.2m4 0h.2" stroke="#312b32" stroke-width="1.3" stroke-linecap="round"/><circle cx="13" cy="-10" r="9" fill="#fff9e9" stroke="#534037"/><text x="13" y="-6.7" text-anchor="middle" font-family="system-ui" font-weight="800" font-size="10" fill="#253038">'+b.dest+'</text>'+bar+'</g>';
+}
+function paint(){
+ const b=patterns[shift],count=g.p.filter(p=>p===2).length,riding=g.p.filter(p=>p===1).length;
+ let s='<rect x="60" y="52" width="620" height="434" rx="6" fill="#b98972"/><rect x="64" y="56" width="612" height="428" fill="url(#brick)"/><path d="M49 54h642v-13H49z" fill="#4d776c" stroke="#273d3e" stroke-width="2"/><path d="M42 487h668v14H42z" fill="#e0a285" stroke="#755445" stroke-width="2"/>';
+ for(let f=6;f>=1;f--){
+  const Y=y(f),sel=g.f===f, waiting=b.map((r,i)=>({r,i})).filter(({r,i})=>r.home===f&&r.when<=g.time&&g.p[i]===0);
+  s+='<g class="floor" data-floor="'+f+'"><rect x="70" y="'+(Y-33)+'" width="601" height="63" fill="'+(sel?'#ffe29b':f%2?'#fff2db':'#f7dfc8')+'" stroke="#bd987e" stroke-width="1"/><rect x="81" y="'+(Y-16)+'" width="35" height="34" rx="4" fill="'+(sel?'#f2b949':'#e0baa8')+'" stroke="#78544a"/><text x="98" y="'+(Y+7)+'" fill="#28313a" font-family="Georgia,serif" font-size="23" text-anchor="middle">'+f+'</text>';
+  s+='<rect x="135" y="'+(Y-17)+'" width="65" height="37" fill="#e5c8aa" stroke="#b18e76"/><rect x="141" y="'+(Y-12)+'" width="53" height="26" fill="'+(shift?'#d2a5b2':'#c4e0c7')+'"/><path d="M166 '+(Y-12)+'v26m-25-13h53" stroke="#faeedb" stroke-width="2"/><path d="M218 '+(Y+20)+'h419" stroke="#c38c6d" opacity=".58"/>';
+  if(!waiting.length)s+='<circle cx="241" cy="'+Y+'" r="2.5" fill="#af9787"/>';
+  waiting.forEach(({i},j)=>{s+=person(i,252+j*64,Y-3,false);});
+  s+='</g>';
+ }
+ s+='<g pointer-events="none"><rect x="476" y="56" width="161" height="424" fill="#667f77" stroke="#344a45" stroke-width="2"/><rect x="481" y="57" width="151" height="421" fill="url(#hatch)"/><path d="M489 59v415m137-415v415" stroke="#314c43" stroke-width="2"/>';
+ for(let f=6;f>=1;f--)s+='<path d="M487 '+(y(f)+29)+'h144" stroke="#e9d9bd" stroke-opacity=".56"/>';
+ let Y=y(g.f);s+='<rect x="490" y="'+(Y-28)+'" width="135" height="57" rx="5" fill="#ffc957" stroke="#2f3a42" stroke-width="2.4"/><rect x="497" y="'+(Y-22)+'" width="121" height="45" rx="2" fill="#fff0c3" stroke="#ad8134"/><path d="M495 '+(Y+21)+'h126" stroke="#d7a75c" stroke-width="2"/>';
+ let j=0;g.p.forEach((p,i)=>{if(p===1){s+=person(i,527+(j++)*54,Y+1,true);}});
+ if(riding===0)s+='<text x="556" y="'+(Y+4)+'" fill="#835e23" font-family="system-ui,sans-serif" font-size="13" text-anchor="middle">◆</text>';
+ s+='</g><text x="372" y="26" fill="#38594f" font-family="Georgia,serif" font-size="14" font-weight="700" letter-spacing="5" text-anchor="middle">TWO AT A TIME</text>';
+ $('scene').innerHTML=s;$('dash').textContent=count+'/'+b.length+'人到着 · '+riding+'/2人乗車 · '+g.time+'/'+max+'拍';$('report').textContent=info;
+ $('day0').setAttribute('aria-pressed',String(shift===0));$('day1').setAttribute('aria-pressed',String(shift===1));$('undo').disabled=!history.length;$('wait').disabled=isDone(g);
+ for(let f=1;f<=6;f++){$('f'+f).disabled=isDone(g);$('f'+f).className=f===g.f?'current':'';}
+}
+$('map').addEventListener('click',e=>{const f=e.target.closest?.('[data-floor]');if(f)turn(Number(f.dataset.floor));});
+document.addEventListener('keydown',e=>{if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&/^[1-6]$/.test(e.key)){e.preventDefault();turn(Number(e.key));}});
+$('day0').onclick=()=>reset(0);$('day1').onclick=()=>reset(1);$('reset').onclick=()=>reset();$('wait').onclick=()=>turn(g.f);
+$('undo').onclick=()=>{if(history.length){g=history.pop();info='一手戻した。';paint();}};
+for(let f=1;f<=6;f++)$('f'+f).onclick=()=>turn(f);
+reset();
+</script></body></html>
