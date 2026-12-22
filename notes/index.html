@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>よむ | Shelfiria</title>
-<meta name="description" content="あませの記録記事の一覧ページ。サイト内で全文が読める記事37件と、note連載「できたことの記録」全288件を、新しい順に並べています。作ったもの、直したもの、失敗した話までそのまま書いています。">
+<meta name="description" content="あませの記録記事の一覧ページ。サイト内で全文が読める記事37件と、note連載「できたことの記録」全289件を、新しい順に並べています。作ったもの、直したもの、失敗した話までそのまま書いています。">
 <link rel="canonical" href="https://paper-daemon.github.io/notes/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/site.css?v=20261101-1">
@@ -80,9 +80,10 @@ body{background-image:none!important}
 <a class="link-row reveal" href="/notes/debuggable-rag.html"><small>2026.08.28</small><strong>RAGは「正解率」より先に、外した理由を追えるようにした方がいい</strong><span>RAG運用でsource ID、run ID、agent分離、health、validationを先に入れる理由。</span></a>
 <a class="link-row reveal" href="/notes/proof-of-antiquity.html"><small>2026.08.28</small><strong>Why an Old Power Mac Can Matter More Than a New Gaming Rig（英語の記事）</strong><span>A field note on RustChain Proof-of-Antiquity, 1 CPU = 1 vote, hardware fingerprints and vintage CPU reward mul</span></a>
 </div>
-<header class="section-head reveal in" style="margin-top:56px"><small>NOTE</small><h2>noteの記事一覧</h2><p>note連載「できたことの記録」全288件を、新しい順に並べています。サイト内で読める記事は、該当する行がサイト内版へリンクしています。</p></header>
+<header class="section-head reveal in" style="margin-top:56px"><small>NOTE</small><h2>noteの記事一覧</h2><p>note連載「できたことの記録」全289件を、新しい順に並べています。サイト内で読める記事は、該当する行がサイト内版へリンクしています。</p></header>
 <div class="link-list">
-<a class="link-row reveal" href="https://note.com/lovely_hosta391/n/n20b942dd9d4e"><small>2026.12.22</small><strong>低音は151Hzまで届いた。高音の持続は、まだ届かない</strong><span>歌唱モデルに低音としゅくりの素材27ピースを足して再学習した実測。開口母音の低音持続は151Hzまで成立（前限界165〜170Hz）、92Hzと900Hz以上の持続・高音ビブラートは未達のまま。本番適用と微調整（index 0.65→0.60で低音の膨張が約7倍→約2〜3倍、ブレス混入で高域の通り約1.4%→約5%）まで。こもりの根因はモデル自体の帯域で、明るい素材の追加が未着手。</span></a>
+<a class="link-row reveal" href="https://note.com/lovely_hosta391/n/n7943125c16a0"><small>2026.12.22</small><strong>モニターの入力切替を、席を立たずにやれるようにした</strong><span>PCモニター（KOORUI G2411P）をDDC/CIでソフトウェア制御できるようにした記録。明るさの読み戻し往復と入力切替の目視確認で検証。実測した癖3つ：能力問い合わせを送ると制御が固まる、入力の取得は未対応でも設定は通る、切替後は数十秒無応答だが自然に回復する。</span></a>
+          <a class="link-row reveal" href="https://note.com/lovely_hosta391/n/n20b942dd9d4e"><small>2026.12.22</small><strong>低音は151Hzまで届いた。高音の持続は、まだ届かない</strong><span>歌唱モデルに低音としゅくりの素材27ピースを足して再学習した実測。開口母音の低音持続は151Hzまで成立（前限界165〜170Hz）、92Hzと900Hz以上の持続・高音ビブラートは未達のまま。本番適用と微調整（index 0.65→0.60で低音の膨張が約7倍→約2〜3倍、ブレス混入で高域の通り約1.4%→約5%）まで。こもりの根因はモデル自体の帯域で、明るい素材の追加が未着手。</span></a>
           <a class="link-row reveal" href="https://note.com/lovely_hosta391/n/ne8915b365b31"><small>2026.12.22</small><strong>身体の状態を読むのに、100秒かかっていた</strong><span>身体状態を読むブリッジの取得経路を、別々の5往復から接続したままの1回にまとめて、64〜102秒→3〜19秒（通常7秒前後）へ短縮した記録。あわせて数字の出どころを実物読みに直し、逆向き（端末へ触れる側）の経路も同日復旧。</span></a>
           <a class="link-row reveal" href="https://note.com/lovely_hosta391/n/nf95ec69bf444"><small>2026.12.22</small><strong>消えたのはコードじゃなくて、置いてあった環境だった</strong><span>本番の歌唱サービス2本が止まった原因は、コードでも設定でもなく、両方が使うPython環境そのものの消失だった。別の環境へのリンク＋不足4パッケージで復旧し、実変換と実録音で検証。ただしリンク先を消すと全部落ちる新しい依存が生まれたこと、消失の原因は未特定のままであることも併記。</span></a>
           <a class="link-row reveal" href="https://note.com/lovely_hosta391/n/n844026a0f82c"><small>2026.12.22</small><strong>歌詞を渡すと、90秒の曲が270秒で返ってきた</strong><span>楽曲生成モデルACE-Step 1.5（2B）をAMDのGPU（ROCm）で動かした実測。90秒曲の生成は270.9秒（50ステップ）、速い設定で151.2秒、VRAMピーク約5.5GBで常駐歌唱と共存。32ステップは単独条件の測り直しで251.0秒（50ステップより約20秒速い）。常駐込みの295.5秒は条件依存の数字で、差の主因は前段の言語モデル部分（約69秒）の固定費。段落4は公開後の測り直しで差し替え済み。</span></a>
