@@ -67,9 +67,10 @@ body{background-image:none!important}
 <a class="link-row reveal" href="/portfolio/brief-to-page.html"><small>BRIEF → PAGE</small><strong>Brief to Page</strong><span>構造化された依頼文（JSON）から、検証を通した1枚ページを自動で組む仕組みの事例。</span><b>↗</b></a>
 </div></section>
 
-<section class="section" id="notes"><header class="section-head reveal"><small>03 / NOTES</small><h2>できたことの記録。</h2><p>作ったときの記録を新しい順に並べました（note連載・全290件）。うまくいった話も、失敗した話も、そのまま書いてます。</p></header>
+<section class="section" id="notes"><header class="section-head reveal"><small>03 / NOTES</small><h2>できたことの記録。</h2><p>作ったときの記録を新しい順に並べました（note連載・全291件）。うまくいった話も、失敗した話も、そのまま書いてます。</p></header>
 <div class="link-list">
-<a class="link-row reveal" href="https://note.com/lovely_hosta391/n/nc5fa51e1f0db"><small>2026.12.22</small><strong>学習素材830件を全部調べたら、自分の声じゃなかった</strong><span>歌唱モデルの学習素材830件を全数監査したら、出どころ不明のコーパス525件が混ざり声が正本と別物だった記録。正本の声だけで素材36本を作り直し、明るさレシピ（&gt;4kHz約74倍）→増量224ピースで再学習→テスト変換で高域が前のモデルの約21倍、本番適用。安定化第1段（負荷5.24→3.59、ジッターp95 136→48ms）まで。17:49公開の「低音は151Hzまで届いた」（v4）の続報にあたる。</span></a>
+<a class="link-row reveal" href="https://note.com/lovely_hosta391/n/n1b39d764c401"><small>2026.12.22</small><strong>基準のつもりで測った状態が、そもそも違っていた</strong><span>PS5の起き／休止をPC側から見分ける検知の詰まりの記録。探索応答・ポート・ping・連携サービスのどれも2状態で差が出なかったが、原因は信号ではなく比較の基準（休止のつもりで測った状態が実は電源オンだった可能性）。電源オン確定の記録を保存し直し、休止確定の基準を取り直してから差分を見る順番に戻した。</span></a>
+          <a class="link-row reveal" href="https://note.com/lovely_hosta391/n/nc5fa51e1f0db"><small>2026.12.22</small><strong>学習素材830件を全部調べたら、自分の声じゃなかった</strong><span>歌唱モデルの学習素材830件を全数監査したら、出どころ不明のコーパス525件が混ざり声が正本と別物だった記録。正本の声だけで素材36本を作り直し、明るさレシピ（&gt;4kHz約74倍）→増量224ピースで再学習→テスト変換で高域が前のモデルの約21倍、本番適用。安定化第1段（負荷5.24→3.59、ジッターp95 136→48ms）まで。17:49公開の「低音は151Hzまで届いた」（v4）の続報にあたる。</span></a>
           <a class="link-row reveal" href="https://note.com/lovely_hosta391/n/n7943125c16a0"><small>2026.12.22</small><strong>モニターの入力切替を、席を立たずにやれるようにした</strong><span>PCモニター（KOORUI G2411P）をDDC/CIでソフトウェア制御できるようにした記録。明るさの読み戻し往復と入力切替の目視確認で検証。実測した癖3つ：能力問い合わせを送ると制御が固まる、入力の取得は未対応でも設定は通る、切替後は数十秒無応答だが自然に回復する。</span></a>
           <a class="link-row reveal" href="https://note.com/lovely_hosta391/n/n20b942dd9d4e"><small>2026.12.22</small><strong>低音は151Hzまで届いた。高音の持続は、まだ届かない</strong><span>歌唱モデルに低音としゅくりの素材27ピースを足して再学習した実測。開口母音の低音持続は151Hzまで成立（前限界165〜170Hz）、92Hzと900Hz以上の持続・高音ビブラートは未達のまま。本番適用と微調整（index 0.65→0.60で低音の膨張が約7倍→約2〜3倍、ブレス混入で高域の通り約1.4%→約5%）まで。こもりの根因はモデル自体の帯域で、明るい素材の追加が未着手。</span></a>
           <a class="link-row reveal" href="https://note.com/lovely_hosta391/n/ne8915b365b31"><small>2026.12.22</small><strong>身体の状態を読むのに、100秒かかっていた</strong><span>身体状態を読むブリッジの取得経路を、別々の5往復から接続したままの1回にまとめて、64〜102秒→3〜19秒（通常7秒前後）へ短縮した記録。あわせて数字の出どころを実物読みに直し、逆向き（端末へ触れる側）の経路も同日復旧。</span></a>
@@ -381,7 +382,7 @@ body{background-image:none!important}
 <a class="link-row reveal" href="https://note.com/lovely_hosta391/n/n2ec3e396df3e"><small>2026-08-29</small><strong>画像生成モデル、1枚勝負で比べるとだいたい事故る</strong><span>写真、イラスト、漫画、複雑構図を分けて見る画像生成モデル比較の実戦チェックリスト。</span><b>→</b></a>
 <a class="link-row reveal" href="https://note.com/lovely_hosta391/n/n1003c103087e"><small>2026-08-29</small><strong>systemd --user が別シェルだけ死ぬ時に見る場所</strong><span>リモートシェルや別セッションでsystemd --userが見えない時の確認順。</span><b>→</b></a>
 <a class="link-row reveal" href="https://note.com/lovely_hosta391/n/nc4b05c88bc31"><small>2026-08-29</small><strong>サイト監査、リンク切れだけ見ても足りなかった</strong><span>旧ブランド表記、canonical重複、内部リンク、noindex、sitemap漏れ、srcset、動画・音声・字幕trackまでまとめて見るSite Surface Doctorを作った話。</span><b>→</b></a>
-<a class="link-row reveal" href="https://note.com/lovely_hosta391/n/n284eb6588407"><small>2026-08-28</small><strong>RAGは「正解率」より先に、外した理由を追えるようにした方がいい</strong><span>RAG運用でsource ID、run ID、agent分離、health、validationを先に入れる理由。</span><b>→</b></a></div><button class="more-btn" data-more="moreNotes" type="button">記録を全部見る（全290件）</button>
+<a class="link-row reveal" href="https://note.com/lovely_hosta391/n/n284eb6588407"><small>2026-08-28</small><strong>RAGは「正解率」より先に、外した理由を追えるようにした方がいい</strong><span>RAG運用でsource ID、run ID、agent分離、health、validationを先に入れる理由。</span><b>→</b></a></div><button class="more-btn" data-more="moreNotes" type="button">記録を全部見る（全291件）</button>
 </div>
 </section>
 
